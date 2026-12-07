@@ -86,6 +86,7 @@ body {
 }
 .rank-ttl { font-size: 12px; font-weight: 700; color: #6b5ea6; margin-bottom: 6px; text-align: center; }
 .rank-list { max-width: 240px; margin: 0 auto; }
+.rank-sub { font-size: 10px; font-weight: 400; color: #8a90a8; }
 .rank-head { max-width: 240px; margin: 0 auto 2px; display: flex; justify-content: flex-end; font-size: 9px; color: #8a90a8; }
 .rank-head span, .rank-item .vl, .rank-item .cm { width: 34px; text-align: right; flex-shrink: 0; }
 .rank-item .cm { color: #8a90a8; font-size: 10px; }
@@ -350,7 +351,7 @@ body {
     <div class="rank-row" id="rankRow" style="display:none;">
         <div class="rank-card"><div class="rank-ttl"><span class="rank-from">12月</span>アセット TOP5</div><div class="rank-head"><span>当月</span><span>累計</span></div><div class="rank-list" id="rankAsset"></div></div>
         <div class="rank-card"><div class="rank-ttl"><span class="rank-from">12月</span>AO生 TOP5</div><div class="rank-head"><span>当月</span><span>累計</span></div><div class="rank-list" id="rankAO"></div></div>
-        <div class="rank-card"><div class="rank-ttl"><span class="rank-from">12月</span>シートボックス受注 TOP5</div><div class="rank-head"><span>当月</span><span>累計</span></div><div class="rank-list" id="rankSB"></div></div>
+        <div class="rank-card"><div class="rank-ttl">シートボックス受注 TOP5<span class="rank-sub">（第1期＋第2期）</span></div><div class="rank-head"><span>累計</span></div><div class="rank-list" id="rankSB"></div></div>
     </div>
 
     <div id="conflictBanner" style="display:none; background:linear-gradient(135deg, #fff5e6, #fff0d6); border:1px solid #f5c89c; border-radius:14px; padding:14px 18px; margin-bottom:14px; cursor:pointer;" onclick="toggleConflictDetails()">
@@ -563,12 +564,12 @@ function onTotalsLoaded(data) {
     document.getElementById('sDX').textContent = totalDX;
     document.getElementById('sBox').textContent = totalBox;
 
-    // ランキングTOP5：当月の数字で順位、横に累計も表示（アセット／AO生／シートボックス受注）
+    // ランキングTOP5：アセット・AO生は当月の数字で順位（横に累計）、シートボックス受注は累計で順位
     var mon = (data.rankMonth || (new Date().getMonth() + 1)) + "月";
     document.querySelectorAll('.rank-from').forEach(function(el) { el.textContent = mon; });
     renderRanking("rankAsset", planners, "asset", "assetCum", mon + "の実績入力をお待ちください");
     renderRanking("rankAO", planners, "aoMonth", "ao", mon + "のAO生の増加をお待ちください");
-    renderRanking("rankSB", planners, "sbMonth", "sbOrder", mon + "の受注をお待ちください");
+    renderRanking("rankSB", planners, "sbOrder", null, "受注の反映をお待ちください");  // シートボックスは累計で順位
     document.getElementById("rankRow").style.display = "grid";
 }
 
@@ -591,7 +592,7 @@ function renderRanking(elId, planners, field, cumField, emptyMsg) {
         var medal = rank === 1 ? "\uD83E\uDD47" : rank === 2 ? "\uD83E\uDD48" : rank === 3 ? "\uD83E\uDD49" : "";
         html += '<div class="rank-item"><span class="rk">' + rank + '.</span><span class="md">' + medal + '</span>'
             + '<span class="nm">' + top[r].name + '</span><span class="vl">' + top[r].val + '</span>'
-            + '<span class="cm">' + (top[r].cum == null ? '-' : top[r].cum) + '</span></div>';
+            + (cumField ? '<span class="cm">' + (top[r].cum == null ? '-' : top[r].cum) + '</span>' : '') + '</div>';
     }
     el.innerHTML = html;
 }
