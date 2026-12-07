@@ -75,10 +75,12 @@
     "base": "スマートライフ富里インター店",
     "name": "田中 乃凪",
     "folder": "田中乃凪",
-    "performer": "",
+    "performer": "VC",
     "shikaku": 0,
     "emp_id": 132853,
-    "perf_titles": {}
+    "perf_titles": {
+      "VC": "Premium Status ValueCourse26拡大パフォーマー"
+    }
   },
   {
     "cd": 1126,
@@ -126,8 +128,8 @@
     "perf_titles": {}
   },
   {
-    "cd": 1126,
-    "base": "スマートライフ富里インター店",
+    "cd": 1556,
+    "base": "DCL四街道店内店",
     "name": "植野 友介",
     "folder": "植野友介",
     "performer": "",
@@ -375,8 +377,8 @@
     "perf_titles": {}
   },
   {
-    "cd": 1556,
-    "base": "DCL四街道店内店",
+    "cd": 1568,
+    "base": "DCL白井駅前店内店",
     "name": "富井 優太",
     "folder": "富井優太",
     "performer": "FX/YX/VC",
@@ -435,16 +437,6 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 100231,
-    "perf_titles": {}
-  },
-  {
-    "cd": 1568,
-    "base": "DCL白井駅前店内店",
-    "name": "渡辺 久斗",
-    "folder": "渡辺久斗",
-    "performer": "",
-    "shikaku": 0,
-    "emp_id": 101303,
     "perf_titles": {}
   },
   {
