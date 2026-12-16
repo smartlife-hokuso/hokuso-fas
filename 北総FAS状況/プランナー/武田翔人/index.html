@@ -153,10 +153,10 @@ body {
 .sub-tab.active { background: #4a7cc9; color: #fff; border-color: #4a7cc9; }
 .sub-sec { display: none; }
 .sub-sec.active { display: block; }
-/* 狙い・実績の表（FAS状況、人材獲得） */
+/* 当月の計画・実績の表（FAS状況、人材獲得）。保存キーは「…_狙い」のまま */
 .seg-grid { display: grid; grid-template-columns: 1fr 64px 64px; gap: 4px 8px; align-items: center; }
 .seg-grid.seg3 { grid-template-columns: 1fr 64px 64px 64px; }
-.seg-grid .sg-h { font-size: 10px; color: #9aa2b8; text-align: right; padding: 0 4px; }
+.seg-grid .sg-h { font-size: 10px; line-height: 1.2; color: #9aa2b8; text-align: right; padding: 0 4px; }
 .seg-grid .sg-sub { grid-column: 1 / -1; padding: 10px 4px 2px; font-size: 12px; font-weight: 700; color: #4a6090; border-bottom: 1px dashed rgba(74, 124, 201, 0.3); }
 .seg-grid .sg-l { font-size: 12px; color: #6a7090; padding: 7px 10px; background: rgba(240, 244, 255, 0.6); border-radius: 8px; }
 .seg-grid .sg-l.ind1 { margin-left: 16px; }
@@ -372,11 +372,11 @@ body {
                     <div class="seg-grid" id="grid-fastotal"></div>
                 </div>
                 <div class="sub-sec" id="sub-ao">
-                    <div class="sb-status">AO生＝一般聴講生＋専門聴講生。狙いは「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生以外の件数</div>
+                    <div class="sb-status">AO生＝一般聴講生＋専門聴講生。当月の計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生以外の件数</div>
                     <div class="seg-grid" id="grid-fasao"></div>
                 </div>
                 <div class="sub-sec" id="sub-non">
-                    <div class="sb-status">狙いは「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生の件数</div>
+                    <div class="sb-status">当月の計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生の件数</div>
                     <div class="seg-grid" id="grid-fasnon"></div>
                 </div>
             </div>
@@ -401,7 +401,7 @@ body {
         </div>
         <div class="section" id="sec-recruit">
             <div class="data-card"><h3>人材獲得</h3>
-                <div class="sb-status">今月の狙い・今月の実績は毎月1日に0に戻ります。今月の実績を増やすと累計にも自動で足されます</div>
+                <div class="sb-status">当月の計画・当月の実績は毎月1日に0に戻ります。当月の実績を増やすと累計にも自動で足されます</div>
                 <div class="seg-grid seg3" id="grid-recruit"></div>
             </div>
         </div>
@@ -523,7 +523,7 @@ function inCell(key, v) { return '<input class="edit-input" type="number" value=
 
 // 累計：AO生＋AO生以外（見るだけ）
 function renderTotal(gridId) {
-    var h = '<span></span><span class="sg-h">狙い</span><span class="sg-h">実績</span>';
+    var h = '<span></span><span class="sg-h">当月の計画の累計</span><span class="sg-h">実績</span>';
     var cell = function(v, cls) { return '<span class="sg-v ' + cls + (v === 0 ? " zero" : "") + '">' + v + '</span>'; };
     FAS_SEG.forEach(function(it) {
         if (it.sub) { h += '<div class="sg-sub">' + it.sub + '</div>'; return; }
@@ -540,7 +540,7 @@ function renderTotal(gridId) {
 
 function renderSegment(gridId, side) {
     var other = side === "AO生" ? "AO生以外" : "AO生";
-    var h = '<span></span><span class="sg-h">狙い</span><span class="sg-h">実績</span>';
+    var h = '<span></span><span class="sg-h">当月の計画</span><span class="sg-h">実績</span>';
     FAS_SEG.forEach(function(it) {
         if (it.sub) { if (!it.aoTabOnly || side === "AO生") h += '<div class="sg-sub">' + it.sub + '</div>'; return; }
         if (it.aoOnly) {
@@ -565,7 +565,7 @@ function renderSegment(gridId, side) {
 }
 
 function renderRecruit() {
-    var h = '<span></span><span class="sg-h">今月の狙い</span><span class="sg-h">今月の実績</span><span class="sg-h">累計</span>';
+    var h = '<span></span><span class="sg-h">当月の計画</span><span class="sg-h">当月の実績</span><span class="sg-h">累計</span>';
     categories.recruit.forEach(function(n) {
         var t = sv(n + "_今月狙い"), m = sv(n + "_今月実績"), c = sv(n);
         h += '<div class="sg-l">' + n + '</div>' + vCell(t, "tgt") + inCell(n + "_今月狙い", t)
