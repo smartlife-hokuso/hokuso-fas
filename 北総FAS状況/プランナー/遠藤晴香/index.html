@@ -397,7 +397,7 @@ body {
                     <div class="acc-list" id="grid-fastotal"></div>
                 </div>
                 <div class="sub-sec" id="sub-ao">
-                    <div class="sb-status">AO生＝一般聴講生＋専門聴講生。当月計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生以外の件数</div>
+                    <div class="sb-status">12/16 コールリスト（全会員・SeatBOX）とAO生対象コース一覧から、AO生の内訳（一般聴講生にはCommunityCollege25を含む）・AO生以外の担当軒数・シートボックス受注を入れました。違う場合は「編集する」から直してください／AO生＝一般聴講生＋専門聴講生。当月計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生以外の件数</div>
                     <div class="acc-list" id="grid-fasao"></div>
                 </div>
                 <div class="sub-sec" id="sub-non">
@@ -551,7 +551,9 @@ function sbTable(side) {
         });
         h += ro(tp, "tgt sum") + ro(ta, "sum");
     });
-    return h + '</div>' + (side === "AO生以外" ? '<div class="sg-info">AO生以外の実績＝全体−AO生（自動）</div>' : "");
+    var note = side === "AO生以外" ? "AO生以外の実績＝全体−AO生（自動）"
+        : side === "AO生" ? "12/16 SeatBOXの契約（提供中）から、申込日 〜10/31＝第1期、11/1〜＝第2期 として「受注」に入れました。完了したかどうかは帳票から分からないため、完了したものは「編集する」から受注→完了へ直してください" : "";
+    return h + '</div>' + (note ? '<div class="sg-info">' + note + '</div>' : "");
 }
 function sbSumSide(n, side, target) { return sbSide("第1期シートボックス" + n, side, target) + sbSide("第2期シートボックス" + n, side, target); }
 var FAS_SEG = (function() {
