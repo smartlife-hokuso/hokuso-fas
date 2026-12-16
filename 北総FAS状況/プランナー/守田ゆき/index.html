@@ -523,9 +523,7 @@ var FAS_SEG = (function() {
         { aoOnly: "内専門聴講生人数", label: "専門聴講生（人数）" },
         { aoOnly: "内ビジネス会員軒数", label: "うちビジネス会員（軒数）", ind: 1 },
         { aoOnly: "内ビジネス会員人数", label: "うちビジネス会員（人数）", ind: 1 },
-        { aoOnly: "内DX会員軒数", label: "うちDX会員（軒数）", ind: 1 },
-        { aoOnly: "内DX会員人数", label: "うちDX会員（人数）", ind: 1 },
-        { aoOnly: "内個人事業主", label: "うち個人事業主", ind: 2 },
+        { aoOnly: "内DX会員軒数", label: "うちDX会員（軒数）", ind: 1 },  // DX会員＝事業主。人数・うち個人事業主の行は出さない（12/16）
         { sub: "シートボックス" }];
     // シートボックス：全体＝今の自動反映（枠おさえは手入力）。AO生は入力、AO生以外＝全体−AO生（自動）
     [1, 2].forEach(function(p) {
