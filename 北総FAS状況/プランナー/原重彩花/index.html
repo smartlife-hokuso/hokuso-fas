@@ -518,6 +518,9 @@ var FAS_SEG = (function() {
         { aoOnly: "内DX会員軒数", label: "うちDX会員（軒数）", ind: 1 },
         { aoOnly: "内DX会員人数", label: "うちDX会員（人数）", ind: 1 },
         { aoOnly: "内個人事業主", label: "うち個人事業主", ind: 2 },
+        // シートボックス：今は項目だけ（数字はあとでつなぐ。pending の行は「－」表示・入力なし）
+        { sub: "シートボックス" },
+        { pending: "枠おさえ" }, { pending: "スタンバイ" }, { pending: "受注" }, { pending: "完了" },
         { sub: "影響力層" }];
     FAS_INFLUENCE.forEach(function(n) { L.push({ common: "影響力層_" + n, label: n }); });
     L.push({ sub: "引継・その他" });
@@ -587,6 +590,7 @@ function buildGroups(rowFn, showAoOnly) {
         if (it.sub) { cur = (it.aoTabOnly && !showAoOnly) ? null : { title: it.sub, rows: "", n: 0 }; if (cur) groups.push(cur); return; }
         if (!cur) return;
         if (it.minor) { cur.rows += '<div class="sg-minor">' + it.minor + '</div>'; return; }
+        if (it.pending) { cur.rows += '<div class="sg-l">' + it.pending + '<span class="note">準備中</span></div><span class="sg-v zero">－</span><span class="sg-v zero">－</span>'; cur.n++; return; }
         var r = rowFn(it);
         if (r) { cur.rows += r; cur.n++; }
     });
