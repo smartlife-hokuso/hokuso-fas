@@ -163,6 +163,15 @@ body {
 .seg-grid .sg-l.ind2 { margin-left: 32px; }
 .seg-grid .sg-l .other { font-size: 10px; color: #9aa2b8; margin-left: 4px; white-space: nowrap; }
 .seg-grid .sg-l .note { display: block; font-size: 10px; color: #8bb3a0; }
+.acc { border: 1px solid rgba(74, 124, 201, 0.2); border-radius: 12px; margin-bottom: 8px; background: #fff; overflow: hidden; }
+.acc-h { width: 100%; display: flex; align-items: center; gap: 8px; padding: 11px 14px; border: none; background: rgba(240, 244, 255, 0.7); cursor: pointer; font-family: inherit; text-align: left; }
+.acc-t { flex: 1; font-size: 14px; font-weight: 700; color: #4a6090; }
+.acc-n { font-size: 11px; color: #9aa2b8; }
+.acc-arr { font-size: 12px; color: #4a7cc9; transition: transform .2s; }
+.acc.open .acc-arr { transform: rotate(90deg); }
+.acc-b { display: none !important; padding: 8px 10px 12px; }
+.acc.open .acc-b { display: grid !important; }
+.seg-grid .sg-minor { grid-column: 1 / -1; padding: 6px 4px 0; font-size: 11px; font-weight: 700; color: #8a93ad; }
 .seg-grid .sg-v { text-align: right; font-size: 16px; font-weight: 700; color: #4a7cc9; padding: 0 4px; }
 .seg-grid .sg-v.tgt { color: #c0507a; }
 .seg-grid .sg-v.zero { color: #c0c8d8; }
@@ -350,7 +359,6 @@ body {
     <div id="mainContent" style="display:none;">
         <div class="tab-bar">
             <button class="tab-btn active" data-tab="fas">FAS状況</button>
-            <button class="tab-btn" data-tab="win">WIN状況</button>
             <button class="tab-btn" data-tab="asset">アセット実現（当月）</button>
             <button class="tab-btn" data-tab="seatbox"><span class="new-badge">NEW</span>シートボックス</button>
             <button class="tab-btn" data-tab="event">イベント</button>
@@ -368,21 +376,18 @@ body {
                     <button class="sub-tab" data-sub="non"><span class="new-badge">NEW</span>AO生以外</button>
                 </div>
                 <div class="sub-sec active" id="sub-total">
-                    <div class="sb-status">AO生＋AO生以外の合計（自動）。入力は「AO生」「AO生以外」から行ってください</div>
-                    <div class="seg-grid" id="grid-fastotal"></div>
+                    <div class="sb-status">AO生＋AO生以外の合計（自動）。入力は「AO生」「AO生以外」から行ってください／見出しを押すと中が開きます</div>
+                    <div class="acc-list" id="grid-fastotal"></div>
                 </div>
                 <div class="sub-sec" id="sub-ao">
                     <div class="sb-status">AO生＝一般聴講生＋専門聴講生。当月計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生以外の件数</div>
-                    <div class="seg-grid" id="grid-fasao"></div>
+                    <div class="acc-list" id="grid-fasao"></div>
                 </div>
                 <div class="sub-sec" id="sub-non">
                     <div class="sb-status">当月計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生の件数</div>
-                    <div class="seg-grid" id="grid-fasnon"></div>
+                    <div class="acc-list" id="grid-fasnon"></div>
                 </div>
             </div>
-        </div>
-        <div class="section" id="sec-win">
-            <div class="data-card"><h3>WIN状況</h3><div class="data-grid" id="grid-win"></div></div>
         </div>
         <div class="section" id="sec-asset">
             <div class="data-card"><h3>アセット実現（当月）</h3><div class="data-grid" id="grid-asset"></div></div>
@@ -502,6 +507,16 @@ var FAS_SEG = (function() {
     FAS_INFLUENCE.forEach(function(n) { L.push({ common: "影響力層_" + n, label: n }); });
     L.push({ sub: "引継・その他" });
     ["引継入","引継出","担当増減（先月比）","総デバイス数","他DLPのDX担当軒数"].forEach(function(n) { L.push({ common: n, legacy: true }); });
+    L.push({ sub: "WIN状況" },
+        { common: "WIN10確認済み世帯数", legacy: true, note: "担当FAS数・家族含む" },
+        { common: "FAS内WIN10世帯数", legacy: true, note: "分母＝担当FAS数・家族含む" },
+        { common: "うち確定WIN10", legacy: true, ind: 1 },
+        { common: "うち潜在WIN10", legacy: true, ind: 1 },
+        { common: "シートボックス", legacy: true, ind: 1 },
+        { minor: "シートボックス予約状況" },
+        { common: "WIN10からWIN11", legacy: true, ind: 1 },
+        { common: "WIN10からMAC", legacy: true, ind: 1 },
+        { common: "WIN10からIPAD", legacy: true, ind: 1 });
     return L;
 })();
 
@@ -516,52 +531,78 @@ function sv(key) {
 function segVal(it, side, target) {
     var suf = target ? "_狙い" : "";
     if (side === "AO生" && it.aoDerived && !target) return sv(it.aoDerived[0]) + sv(it.aoDerived[1]);
+    // 区分の行がまだ無い項目（追加直後）は、今の数字をAO生以外として表示
+    if (!target && it.legacy && !it.aoDerived && sheetData[side + "_" + it.common] === undefined) return side === "AO生以外" ? sv(it.common) : 0;
     return sv(side + "_" + it.common + suf);
 }
 function vCell(v, cls) { return '<span class="sg-v in ' + cls + (v === 0 ? " zero" : "") + '">' + v + '</span>'; }
 function inCell(key, v) { return '<input class="edit-input" type="number" value="' + v + '" data-key="' + key + '">'; }
 
-// 累計：AO生＋AO生以外（見るだけ）
-function renderTotal(gridId) {
-    var h = '<span></span><span class="sg-h">当月計画累計</span><span class="sg-h">実績</span>';
-    var cell = function(v, cls) { return '<span class="sg-v ' + cls + (v === 0 ? " zero" : "") + '">' + v + '</span>'; };
-    FAS_SEG.forEach(function(it) {
-        if (it.sub) { h += '<div class="sg-sub">' + it.sub + '</div>'; return; }
-        if (it.aoOnly) {
-            h += '<div class="sg-l' + (it.ind ? " ind" + it.ind : "") + '">' + it.label + '</div>' + cell(sv(it.aoOnly + "_狙い"), "tgt") + cell(sv(it.aoOnly), "");
-            return;
-        }
-        var t = segVal(it, "AO生", true) + segVal(it, "AO生以外", true);
-        var a = segVal(it, "AO生", false) + segVal(it, "AO生以外", false);
-        h += '<div class="sg-l">' + (it.label || it.common) + '<span class="other">（AO生 ' + segVal(it, "AO生", false) + '／AO生以外 ' + segVal(it, "AO生以外", false) + '）</span></div>' + cell(t, "tgt") + cell(a, "");
+// 区分ごとの折りたたみ（見出しだけ先に表示、押すと開く）。開いた状態はページを開いている間は覚えておく
+var accOpen = {};
+function toggleAcc(btn) {
+    var box = btn.parentNode;
+    box.classList.toggle("open");
+    accOpen[box.dataset.acc] = box.classList.contains("open");
+}
+// groups: [{ title, rows }] → 折りたたみのHTML
+function renderAcc(gridId, groups, head) {
+    var h = "";
+    groups.forEach(function(g) {
+        if (!g.rows) return;
+        var id = gridId + "|" + g.title;
+        h += '<div class="acc' + (accOpen[id] ? " open" : "") + '" data-acc="' + id + '">'
+            + '<button type="button" class="acc-h" onclick="toggleAcc(this)"><span class="acc-t">' + g.title + '</span>'
+            + '<span class="acc-n">' + g.n + '項目</span><span class="acc-arr">▸</span></button>'
+            + '<div class="seg-grid acc-b">' + head + g.rows + '</div></div>';
     });
     document.getElementById(gridId).innerHTML = h;
+}
+function segLabel(it, extra) {
+    return '<div class="sg-l' + (it.ind ? " ind" + it.ind : "") + '">' + (it.label || it.common || it.aoOnly) + extra
+        + (it.note ? '<span class="note">' + it.note + '</span>' : "") + '</div>';
+}
+// FAS_SEG を区分ごとに分け、rowFn(it) の行HTMLを入れる（aoTabOnly の区分は showAoOnly のときだけ）
+function buildGroups(rowFn, showAoOnly) {
+    var groups = [], cur = null;
+    FAS_SEG.forEach(function(it) {
+        if (it.sub) { cur = (it.aoTabOnly && !showAoOnly) ? null : { title: it.sub, rows: "", n: 0 }; if (cur) groups.push(cur); return; }
+        if (!cur) return;
+        if (it.minor) { cur.rows += '<div class="sg-minor">' + it.minor + '</div>'; return; }
+        var r = rowFn(it);
+        if (r) { cur.rows += r; cur.n++; }
+    });
+    return groups;
+}
+
+// 累計：AO生＋AO生以外（見るだけ）
+function renderTotal(gridId) {
+    var cell = function(v, cls) { return '<span class="sg-v ' + cls + (v === 0 ? " zero" : "") + '">' + v + '</span>'; };
+    renderAcc(gridId, buildGroups(function(it) {
+        if (it.aoOnly) return segLabel(it, "") + cell(sv(it.aoOnly + "_狙い"), "tgt") + cell(sv(it.aoOnly), "");
+        var t = segVal(it, "AO生", true) + segVal(it, "AO生以外", true);
+        var a = segVal(it, "AO生", false) + segVal(it, "AO生以外", false);
+        return segLabel(it, '<span class="other">（AO生 ' + segVal(it, "AO生", false) + '／AO生以外 ' + segVal(it, "AO生以外", false) + '）</span>') + cell(t, "tgt") + cell(a, "");
+    }, true), '<span></span><span class="sg-h">当月計画累計</span><span class="sg-h">実績</span>');
 }
 
 function renderSegment(gridId, side) {
     var other = side === "AO生" ? "AO生以外" : "AO生";
-    var h = '<span></span><span class="sg-h">当月計画</span><span class="sg-h">実績</span>';
-    FAS_SEG.forEach(function(it) {
-        if (it.sub) { if (!it.aoTabOnly || side === "AO生") h += '<div class="sg-sub">' + it.sub + '</div>'; return; }
+    renderAcc(gridId, buildGroups(function(it) {
         if (it.aoOnly) {
-            if (side !== "AO生") return;
+            if (side !== "AO生") return "";
             var t = sv(it.aoOnly + "_狙い"), a = sv(it.aoOnly);
-            h += '<div class="sg-l' + (it.ind ? " ind" + it.ind : "") + '">' + it.label + '</div>'
-                + vCell(t, "tgt") + inCell(it.aoOnly + "_狙い", t) + vCell(a, "") + inCell(it.aoOnly, a);
-            return;
+            return segLabel(it, "") + vCell(t, "tgt") + inCell(it.aoOnly + "_狙い", t) + vCell(a, "") + inCell(it.aoOnly, a);
         }
-        var label = (it.label || it.common) + '<span class="other">（' + other + ' ' + segVal(it, other, false) + '件）</span>';
+        var oth = '<span class="other">（' + other + ' ' + segVal(it, other, false) + '件）</span>';
         var t2 = segVal(it, side, true), a2 = segVal(it, side, false);
         if (side === "AO生" && it.aoDerived) {
-            var kt = "AO生_" + it.common + "_狙い";
-            h += '<div class="sg-l">' + label + '<span class="note">実績は一般＋専門の合計（自動）</span></div>'
-                + vCell(t2, "tgt") + inCell(kt, t2) + '<span class="sg-v' + (a2 === 0 ? " zero" : "") + '">' + a2 + '</span>';
-        } else {
-            var k = side + "_" + it.common;
-            h += '<div class="sg-l">' + label + '</div>' + vCell(t2, "tgt") + inCell(k + "_狙い", t2) + vCell(a2, "") + inCell(k, a2);
+            return segLabel(it, oth + '<span class="note">実績は一般＋専門の合計（自動）</span>')
+                + vCell(t2, "tgt") + inCell("AO生_" + it.common + "_狙い", t2) + '<span class="sg-v' + (a2 === 0 ? " zero" : "") + '">' + a2 + '</span>';
         }
-    });
-    document.getElementById(gridId).innerHTML = h;
+        var k = side + "_" + it.common;
+        return segLabel(it, oth) + vCell(t2, "tgt") + inCell(k + "_狙い", t2) + vCell(a2, "") + inCell(k, a2);
+    }, side === "AO生"), '<span></span><span class="sg-h">当月計画</span><span class="sg-h">実績</span>');
 }
 
 function renderRecruit() {
@@ -578,7 +619,6 @@ function renderAll() {
     renderTotal("grid-fastotal");
     renderSegment("grid-fasao", "AO生");
     renderSegment("grid-fasnon", "AO生以外");
-    renderCategory("grid-win", categories.win);
     renderCategory("grid-asset", categories.asset);
     renderCategory("grid-seatbox", categories.seatbox);
     renderCategory("grid-event", categories.event);
