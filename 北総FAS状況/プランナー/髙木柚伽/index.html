@@ -512,9 +512,10 @@ function sv(key) {
     return Number(v) || 0;
 }
 // 共通項目の各側の値（AO生の担当軒数・人数は一般＋専門）
+// 狙いはどの項目もプランナーが直接入力。AO生の担当軒数・人数の実績だけ一般＋専門から自動
 function segVal(it, side, target) {
     var suf = target ? "_狙い" : "";
-    if (side === "AO生" && it.aoDerived) return sv(it.aoDerived[0] + suf) + sv(it.aoDerived[1] + suf);
+    if (side === "AO生" && it.aoDerived && !target) return sv(it.aoDerived[0]) + sv(it.aoDerived[1]);
     return sv(side + "_" + it.common + suf);
 }
 function vCell(v, cls) { return '<span class="sg-v in ' + cls + (v === 0 ? " zero" : "") + '">' + v + '</span>'; }
@@ -552,8 +553,9 @@ function renderSegment(gridId, side) {
         var label = (it.label || it.common) + '<span class="other">（' + other + ' ' + segVal(it, other, false) + '件）</span>';
         var t2 = segVal(it, side, true), a2 = segVal(it, side, false);
         if (side === "AO生" && it.aoDerived) {
-            h += '<div class="sg-l">' + label + '<span class="note">一般＋専門の合計（自動）</span></div>'
-                + '<span class="sg-v tgt' + (t2 === 0 ? " zero" : "") + '">' + t2 + '</span><span class="sg-v' + (a2 === 0 ? " zero" : "") + '">' + a2 + '</span>';
+            var kt = "AO生_" + it.common + "_狙い";
+            h += '<div class="sg-l">' + label + '<span class="note">実績は一般＋専門の合計（自動）</span></div>'
+                + vCell(t2, "tgt") + inCell(kt, t2) + '<span class="sg-v' + (a2 === 0 ? " zero" : "") + '">' + a2 + '</span>';
         } else {
             var k = side + "_" + it.common;
             h += '<div class="sg-l">' + label + '</div>' + vCell(t2, "tgt") + inCell(k + "_狙い", t2) + vCell(a2, "") + inCell(k, a2);
