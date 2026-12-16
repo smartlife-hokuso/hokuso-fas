@@ -399,7 +399,7 @@ body {
                     <div class="seg-grid seg3" id="grid-fassb"></div>
                 </div>
                 <div class="sub-sec" id="sub-non">
-                    <div class="sb-status">当月計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生の件数</div>
+                    <div class="sb-status">当月計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生の件数／シートボックスの実績は全体−AO生（自動）</div>
                     <div class="acc-list" id="grid-fasnon"></div>
                 </div>
             </div>
@@ -504,6 +504,14 @@ var categories = {
 //  aoOnly … AO生タブだけの内訳（保存キーは従来の項目名）
 var FAS_INFLUENCE = ["小学校教員","中高教員","大学教員","専門学校経営者","医療機関管理者","企業経営者",
     "個人事業主","地域役員","福祉施設管理者","商店会等","士業","市議・団体行政管理職","校長候補"];
+var SB_ITEMS = ["枠おさえ", "スタンバイ", "受注", "完了"];
+// シートボックスの各側の値。target=true は当月計画
+function sbSide(key, side, target) {
+    if (target) return sv(side + "_" + key + "_狙い");
+    var ao = sv("AO生_" + key);
+    return side === "AO生" ? ao : Math.max(0, sv(key) - ao);
+}
+function sbSumSide(n, side, target) { return sbSide("第1期シートボックス" + n, side, target) + sbSide("第2期シートボックス" + n, side, target); }
 var FAS_SEG = (function() {
     var L = [{ sub: "担当" },
         { common: "担当軒数", legacy: true, aoDerived: ["内一般聴講生軒数","内専門聴講生軒数"] },
@@ -518,10 +526,17 @@ var FAS_SEG = (function() {
         { aoOnly: "内DX会員軒数", label: "うちDX会員（軒数）", ind: 1 },
         { aoOnly: "内DX会員人数", label: "うちDX会員（人数）", ind: 1 },
         { aoOnly: "内個人事業主", label: "うち個人事業主", ind: 2 },
-        // シートボックス：今は項目だけ（数字はあとでつなぐ。pending の行は「－」表示・入力なし）
-        { sub: "シートボックス" },
-        { pending: "枠おさえ" }, { pending: "スタンバイ" }, { pending: "受注" }, { pending: "完了" },
-        { sub: "影響力層" }];
+        { sub: "シートボックス" }];
+    // シートボックス：全体＝今の自動反映（枠おさえは手入力）。AO生は入力、AO生以外＝全体−AO生（自動）
+    [1, 2].forEach(function(p) {
+        L.push({ minor: "第" + p + "期" });
+        SB_ITEMS.forEach(function(n) { L.push({ sb: "第" + p + "期シートボックス" + n, label: n, ind: 1 }); });
+    });
+    L.push({ minor: "合計（第1期＋第2期）" });
+    SB_ITEMS.forEach(function(n) { L.push({ sbSum: n, label: n, ind: 1 }); });
+    // FAS-Y（紹介）：AO生／AO生以外とも当月計画・実績を手入力（自動反映なし）
+    L.push({ sub: "FAS-Y" }, { common: "FAS-Y（紹介）" });
+    L.push({ sub: "影響力層" });
     FAS_INFLUENCE.forEach(function(n) { L.push({ common: "影響力層_" + n, label: n }); });
     L.push({ sub: "引継・その他" });
     ["引継入","引継出","担当増減（先月比）","総デバイス数","他DLPのDX担当軒数"].forEach(function(n) { L.push({ common: n, legacy: true }); });
@@ -590,7 +605,6 @@ function buildGroups(rowFn, showAoOnly) {
         if (it.sub) { cur = (it.aoTabOnly && !showAoOnly) ? null : { title: it.sub, rows: "", n: 0 }; if (cur) groups.push(cur); return; }
         if (!cur) return;
         if (it.minor) { cur.rows += '<div class="sg-minor">' + it.minor + '</div>'; return; }
-        if (it.pending) { cur.rows += '<div class="sg-l">' + it.pending + '<span class="note">準備中</span></div><span class="sg-v zero">－</span><span class="sg-v zero">－</span>'; cur.n++; return; }
         var r = rowFn(it);
         if (r) { cur.rows += r; cur.n++; }
     });
@@ -601,6 +615,11 @@ function buildGroups(rowFn, showAoOnly) {
 function renderTotal(gridId) {
     var cell = function(v, cls) { return '<span class="sg-v ' + cls + (v === 0 ? " zero" : "") + '">' + v + '</span>'; };
     renderAcc(gridId, buildGroups(function(it) {
+        if (it.sb || it.sbSum) {
+            var f = it.sb ? function(sd, t) { return sbSide(it.sb, sd, t); } : function(sd, t) { return sbSumSide(it.sbSum, sd, t); };
+            return segLabel(it, '<span class="other">（AO生 ' + f("AO生", false) + '／AO生以外 ' + f("AO生以外", false) + '）</span>')
+                + cell(f("AO生", true) + f("AO生以外", true), "tgt") + cell(f("AO生", false) + f("AO生以外", false), "");
+        }
         if (it.aoOnly) return segLabel(it, "") + cell(sv(it.aoOnly + "_狙い"), "tgt") + cell(sv(it.aoOnly), "");
         var t = segVal(it, "AO生", true) + segVal(it, "AO生以外", true);
         var a = segVal(it, "AO生", false) + segVal(it, "AO生以外", false);
@@ -611,6 +630,18 @@ function renderTotal(gridId) {
 function renderSegment(gridId, side) {
     var other = side === "AO生" ? "AO生以外" : "AO生";
     renderAcc(gridId, buildGroups(function(it) {
+        var ro = function(v) { return '<span class="sg-v' + (v === 0 ? " zero" : "") + '">' + v + '</span>'; };
+        if (it.sbSum) {
+            return segLabel(it, '<span class="other">（' + other + ' ' + sbSumSide(it.sbSum, other, false) + '件）</span>')
+                + ro(sbSumSide(it.sbSum, side, true)) + ro(sbSumSide(it.sbSum, side, false));
+        }
+        if (it.sb) {
+            var st = sbSide(it.sb, side, true), sa = sbSide(it.sb, side, false);
+            var lab = segLabel(it, '<span class="other">（' + other + ' ' + sbSide(it.sb, other, false) + '件）</span>');
+            var plan = vCell(st, "tgt") + inCell(side + "_" + it.sb + "_狙い", st);
+            if (side === "AO生") return lab + plan + vCell(sa, "") + inCell("AO生_" + it.sb, sa);
+            return lab + plan + ro(sa);  // AO生以外＝全体−AO生（自動）
+        }
         if (it.aoOnly) {
             if (side !== "AO生") return "";
             var t = sv(it.aoOnly + "_狙い"), a = sv(it.aoOnly);
