@@ -171,6 +171,9 @@ body {
 .acc.open .acc-arr { transform: rotate(90deg); }
 .acc-b { display: none !important; padding: 8px 10px 12px; }
 .acc.open .acc-b { display: grid !important; }
+.seg-grid .sg-l.sum { font-weight: 700; color: #4a6090; }
+.seg-grid .sg-l .note.warn { color: #d0605e; }
+.vcex-alert { background: #fff3f0; border: 1px solid #f0b8b0; color: #b04a40; border-radius: 10px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; line-height: 1.5; }
 .seg-grid .sg-minor { grid-column: 1 / -1; padding: 6px 4px 0; font-size: 11px; font-weight: 700; color: #8a93ad; }
 .seg-grid .sg-v { text-align: right; font-size: 16px; font-weight: 700; color: #4a7cc9; padding: 0 4px; }
 .seg-grid .sg-v.tgt { color: #c0507a; }
@@ -373,6 +376,8 @@ body {
                 <div class="sub-tabs">
                     <button class="sub-tab active" data-sub="total">累計</button>
                     <button class="sub-tab" data-sub="ao"><span class="new-badge">NEW</span>AO生</button>
+                    <button class="sub-tab" data-sub="vcex"><span class="new-badge">NEW</span>VC＋EX</button>
+                    <button class="sub-tab" data-sub="sb"><span class="new-badge">NEW</span>シートボックス</button>
                     <button class="sub-tab" data-sub="non"><span class="new-badge">NEW</span>AO生以外</button>
                 </div>
                 <div class="sub-sec active" id="sub-total">
@@ -382,6 +387,15 @@ body {
                 <div class="sub-sec" id="sub-ao">
                     <div class="sb-status">AO生＝一般聴講生＋専門聴講生。当月計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生以外の件数</div>
                     <div class="acc-list" id="grid-fasao"></div>
+                </div>
+                <div class="sub-sec" id="sub-vcex">
+                    <div class="sb-status" id="vcexStatus">VC・CEX・MEXは毎日の帳票（つながりWorks集計個人）から自動反映。次の帳票が届くまでは「編集する」から手入力できます</div>
+                    <div class="vcex-alert" id="vcexAlert" style="display:none;"></div>
+                    <div class="seg-grid" id="grid-vcex"></div>
+                </div>
+                <div class="sub-sec" id="sub-sb">
+                    <div class="sb-status">スタンバイ・受注・完了は毎朝の集計から自動反映。枠おさえの入力と詳しい状況は「シートボックス」タブから</div>
+                    <div class="seg-grid seg3" id="grid-fassb"></div>
                 </div>
                 <div class="sub-sec" id="sub-non">
                     <div class="sb-status">当月計画は「今月末までに何件にするか」（毎月1日に0に戻ります）／（　）内はAO生の件数</div>
@@ -615,8 +629,44 @@ function renderRecruit() {
     document.getElementById("grid-recruit").innerHTML = h;
 }
 
+// VC＋EX（当月）：VC・CEX・MEX は帳票から毎日自動。手入力と帳票が違ったときはアラート
+function renderVcex() {
+    var d = sv("VCEX_帳票日付"), ds = d ? String(d).slice(4, 6).replace(/^0/, "") + "/" + String(d).slice(6).replace(/^0/, "") : "";
+    var h = '<span></span><span class="sg-h">当月実績</span><span class="sg-h">帳票' + (ds ? "（" + ds + "時点）" : "") + '</span>';
+    var rows = [["VC", "VC"], ["CEX", "CEX"], ["MEX", "MEX"]];
+    rows.forEach(function(r) {
+        var v = sv(r[0]), rp = sv(r[0] + "_帳票");
+        h += '<div class="sg-l">' + r[1] + (d && v !== rp ? '<span class="note warn">帳票と違います</span>' : "") + '</div>'
+            + vCell(v, "") + inCell(r[0], v) + '<span class="sg-v' + (rp === 0 ? " zero" : "") + '">' + (d ? rp : "－") + '</span>';
+    });
+    var ex = sv("CEX") + sv("MEX"), exr = sv("CEX_帳票") + sv("MEX_帳票");
+    var tot = function(label, v, rp) {
+        return '<div class="sg-l sum">' + label + '</div><span class="sg-v' + (v === 0 ? " zero" : "") + '">' + v + '</span>'
+            + '<span class="sg-v' + (rp === 0 ? " zero" : "") + '">' + (d ? rp : "－") + '</span>';
+    };
+    h += '<div class="sg-sub">合計（自動）</div>' + tot("EX（CEX＋MEX）", ex, exr) + tot("VC＋EX", sv("VC") + ex, sv("VC_帳票") + exr);
+    document.getElementById("grid-vcex").innerHTML = h;
+    var al = sheetData["VCEX_アラート"], box = document.getElementById("vcexAlert");
+    if (al && String(al) !== "0") { box.textContent = "⚠ 手入力と帳票の数字が違いました：" + al + "　当月実績は帳票の数字にそろえました"; box.style.display = "block"; }
+    else box.style.display = "none";
+    document.getElementById("vcexStatus").textContent = "VC・CEX・MEXは毎日の帳票（つながりWorks集計個人）から自動反映" + (ds ? "（" + ds + "時点）" : "（まだ反映前）") + "。次の帳票が届くまでは「編集する」から手入力できます";
+}
+
+// シートボックス（見るだけ）：第1期・第2期・合計
+function renderFasSb() {
+    var h = '<span></span><span class="sg-h">第1期</span><span class="sg-h">第2期</span><span class="sg-h">合計</span>';
+    var c = function(v) { return '<span class="sg-v' + (v === 0 ? " zero" : "") + '">' + v + '</span>'; };
+    ["枠おさえ", "スタンバイ", "受注", "完了"].forEach(function(n) {
+        var a = sv("第1期シートボックス" + n), b = sv("第2期シートボックス" + n);
+        h += '<div class="sg-l">' + n + '</div>' + c(a) + c(b) + c(a + b);
+    });
+    document.getElementById("grid-fassb").innerHTML = h;
+}
+
 function renderAll() {
     renderTotal("grid-fastotal");
+    renderVcex();
+    renderFasSb();
     renderSegment("grid-fasao", "AO生");
     renderSegment("grid-fasnon", "AO生以外");
     renderCategory("grid-asset", categories.asset);
