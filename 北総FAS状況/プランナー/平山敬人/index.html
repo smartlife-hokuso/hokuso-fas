@@ -555,6 +555,17 @@ function sbTable(side) {
         : side === "AO生" ? "12/16 SeatBOXの契約（提供中）から、申込日 〜10/31＝第1期、11/1〜＝第2期 として「受注」に入れました。完了したかどうかは帳票から分からないため、完了したものは「編集する」から受注→完了へ直してください" : "";
     return h + '</div>' + (note ? '<div class="sg-info">' + note + '</div>' : "");
 }
+// 影響力層：全体＝北総地区「人材・現有影響力層状況フォーム」（全リスト）の担当ごとの人数（毎時自動）。AO生は入力、AO生以外＝全体−AO生
+//  表示・保存は sb と同じ（sbSide）。校長候補はフォームに無いので common（手入力）のまま
+function inflInfoRow() {
+    var t = sheetData["影響力層_反映日時"];
+    var h = '<div class="sg-info">全体は北総地区「人材・現有影響力層状況フォーム」（全リスト）の担当ごとの人数から自動（1時間ごと'
+        + (t ? "・フォーム " + t + " 更新分" : "・まだ反映前") + '）。直すときはフォームを直してください。'
+        + 'AO生の人数は「AO生」から入力、AO生以外＝全体−AO生。校長候補は手入力</div>';
+    var nc = sv("影響力層_未分類");
+    if (nc) h += '<div class="sg-alert">⚠ フォームでカテゴリーが空欄・一覧外の人が' + nc + '人います（数えていません）。フォームのカテゴリーをプルダウンから選んでください</div>';
+    return h;
+}
 function sbSumSide(n, side, target) { return sbSide("第1期シートボックス" + n, side, target) + sbSide("第2期シートボックス" + n, side, target); }
 var FAS_SEG = (function() {
     var L = [{ sub: "担当" },
@@ -578,8 +589,11 @@ var FAS_SEG = (function() {
     L.push({ sbTable: true });
     // FAS-Y（紹介）：AO生／AO生以外とも当月計画・実績を手入力（自動反映なし）
     L.push({ sub: "FAS-Y" }, { common: "FAS-Y（紹介）" });
-    L.push({ sub: "影響力層" });
-    FAS_INFLUENCE.forEach(function(n) { L.push({ common: "影響力層_" + n, label: n }); });
+    // 影響力層：フォームから自動の12種は sb と同じ形（全体＝自動、AO生＝入力、AO生以外＝全体−AO生）
+    L.push({ sub: "影響力層" }, { inflInfo: true });
+    FAS_INFLUENCE.forEach(function(n) {
+        L.push(n === "校長候補" ? { common: "影響力層_" + n, label: n } : { sb: "影響力層_" + n, label: n });
+    });
     L.push({ sub: "引継・その他" });
     ["引継入","引継出","担当増減（先月比）","総デバイス数","他DLPのDX担当軒数"].forEach(function(n) { L.push({ common: n, legacy: true }); });
     L.push({ sub: "WIN状況" },
@@ -648,6 +662,7 @@ function buildGroups(rowFn, showAoOnly) {
         if (!cur) return;
         if (it.minor) { cur.rows += '<div class="sg-minor">' + it.minor + '</div>'; return; }
         if (it.vcexInfo) { cur.rows += vcexInfoRow(); return; }
+        if (it.inflInfo) { cur.rows += inflInfoRow(); return; }
         var r = rowFn(it);
         if (r) { cur.rows += r; cur.n++; }
     });
