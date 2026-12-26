@@ -800,11 +800,12 @@ async function init() {
     document.getElementById("avatar").textContent = lastName.charAt(0);
 
     var badges = document.getElementById("badges");
-    // DLP資格認定（パフォーマー認定者は金色、ほかはシルバー）
+    // DLP資格認定（TOPデジタルライフプランナーは金色、ほかはシルバー）
     if (p.dlp) {
         var db = document.createElement("span");
-        db.className = "badge dlp" + (p.performer ? " dlp-top" : "");
-        db.textContent = "★DLP認定" + (p.dlp.indexOf("第") === 0 ? "（" + p.dlp + "）" : "");
+        db.className = "badge dlp" + (p.dlp_top ? " dlp-top" : "");
+        db.textContent = "★" + (p.dlp_top ? "TOP " : "") + "DLP認定" + (p.dlp.indexOf("第") === 0 ? "（" + p.dlp + "）" : "");
+        db.title = (p.dlp_top ? "TOPデジタルライフプランナー" : "デジタルライフプランナー") + "資格認定";
         badges.appendChild(db);
     }
     if (p.performer) {
