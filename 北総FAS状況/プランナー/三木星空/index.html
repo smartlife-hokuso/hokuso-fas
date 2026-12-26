@@ -582,6 +582,7 @@ var FAS_SEG = (function() {
         { aoOnly: "内ビジネス会員軒数", label: "うちビジネス会員（軒数）", ind: 1 },
         { aoOnly: "内ビジネス会員人数", label: "うちビジネス会員（人数）", ind: 1 },
         { aoOnly: "内DX会員軒数", label: "うちDX会員（軒数）", ind: 1 },  // DX会員＝事業主。人数・うち個人事業主の行は出さない（12/16）
+        { aoOnly: "他DLPのDX担当軒数", label: "他DLPのDX担当軒数" },  // 12/26 引継・その他から移動（AO生の内訳。保存は従来の行）
         { sub: "VC＋EX" }, { vcexInfo: true },
         { vc: "VC", label: "VC" }, { vc: "CEX", label: "CEX" }, { vc: "MEX", label: "MEX" },
         { minor: "合計（自動）" },
@@ -598,7 +599,7 @@ var FAS_SEG = (function() {
         L.push(n === "校長候補" ? { common: "影響力層_" + n, label: n } : { sb: "影響力層_" + n, label: n });
     });
     L.push({ sub: "引継・その他" });
-    ["引継入","引継出","担当増減（先月比）","総デバイス数","他DLPのDX担当軒数"].forEach(function(n) { L.push({ common: n, legacy: true }); });
+    ["引継入","引継出","担当増減（先月比）","総デバイス数"].forEach(function(n) { L.push({ common: n, legacy: true }); });
     L.push({ sub: "WIN状況" },
         { common: "WIN10確認済み世帯数", legacy: true, note: "担当FAS数・家族含む" },
         { common: "FAS内WIN10世帯数", legacy: true, note: "分母＝担当FAS数・家族含む" },
