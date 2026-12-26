@@ -4,11 +4,14 @@
     "emp_id": 132853,
     "base": "スマートライフ富里インター店",
     "cd": 1126,
-    "performer": "VC",
+    "performer": "VC/SB/YA",
     "shikaku": 0,
     "perf_titles": {
-      "VC": "Premium Status ValueCourse26拡大パフォーマー"
-    }
+      "VC": "VC拡大パフォーマー",
+      "SB": "SeatBOX拡大パフォーマー",
+      "YA": "豊かなくらしASSET拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   "fas_status": {
     "担当軒数": 0,

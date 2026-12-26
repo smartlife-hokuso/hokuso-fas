@@ -4,9 +4,12 @@
     "emp_id": 133403,
     "base": "DCL旭店内店",
     "cd": 1554,
-    "performer": "",
+    "performer": "NF*",
     "shikaku": 0,
-    "perf_titles": {}
+    "perf_titles": {
+      "NF": "新人FAS拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   "fas_status": {
     "担当軒数": 0,

@@ -11,7 +11,8 @@
       "NX": "FAS-NX ASSET拡大パフォーマー",
       "VC": "Premium Status ValueCourse26拡大パフォーマー",
       "YA": "豊かな暮らしASSET拡大パフォーマー"
-    }
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -25,7 +26,8 @@
       "FX": "問診型FAS-FX拡張パフォーマー",
       "NX": "FAS-NX ASSET拡大パフォーマー",
       "VC": "Premium Status ValueCourse26拡大パフォーマー"
-    }
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -35,7 +37,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 100766,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -45,7 +47,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 129114,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1301,
@@ -55,45 +57,50 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 131864,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
     "base": "スマートライフ富里インター店",
     "name": "渡会 佳祐",
     "folder": "渡会佳祐",
-    "performer": "VC/DX",
+    "performer": "VC/DX/SB",
     "shikaku": 0,
     "emp_id": 132807,
     "perf_titles": {
-      "VC": "Club Premium25 VC会員拡大パフォーマー",
-      "DX": "DXコンサルティング型パフォーマー"
-    }
+      "VC": "VC拡大パフォーマー",
+      "DX": "DXコンサルティング型パフォーマー",
+      "SB": "SeatBOX拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
     "base": "スマートライフ富里インター店",
     "name": "田中 乃凪",
     "folder": "田中乃凪",
-    "performer": "VC",
+    "performer": "VC/SB/YA",
     "shikaku": 0,
     "emp_id": 132853,
     "perf_titles": {
-      "VC": "Premium Status ValueCourse26拡大パフォーマー"
-    }
+      "VC": "VC拡大パフォーマー",
+      "SB": "SeatBOX拡大パフォーマー",
+      "YA": "豊かなくらしASSET拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
     "base": "スマートライフ富里インター店",
     "name": "田中 大也",
     "folder": "田中大也",
-    "performer": "VC/AO",
+    "performer": "VC*",
     "shikaku": 0,
     "emp_id": 132025,
     "perf_titles": {
-      "VC": "Premium Status ValueCourse26拡大パフォーマー",
-      "AO": "学びの意欲モチベーション拡大パフォーマー"
-    }
+      "VC": "VC拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -105,7 +112,8 @@
     "emp_id": 130206,
     "perf_titles": {
       "NX": "FAS-NX ASSET拡大パフォーマー"
-    }
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -115,7 +123,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116563,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -125,7 +133,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116586,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1556,
@@ -135,7 +143,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 132817,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -145,7 +153,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 100538,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -155,7 +163,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 132870,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -168,51 +176,46 @@
     "perf_titles": {
       "CO": "プランナー伴走型FAS拡張コーチ",
       "VC": "Premium Status ValueCourse26拡大パフォーマー"
-    }
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
     "base": "スマートライフ富里インター店",
     "name": "後藤 航太",
     "folder": "後藤航太",
-    "performer": "NX/VC/AO",
+    "performer": "NX*/VC*",
     "shikaku": 0,
     "emp_id": 129064,
     "perf_titles": {
       "NX": "FAS-NX ASSET拡大パフォーマー",
-      "VC": "Premium Status ValueCourse26拡大パフォーマー",
-      "AO": "学びの意欲モチベーション拡大パフォーマー"
-    }
+      "VC": "VC拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
     "base": "スマートライフ富里インター店",
     "name": "外山 由佳",
     "folder": "外山由佳",
-    "performer": "YA/NX/FX/YX/SM/VC",
+    "performer": "",
     "shikaku": 0,
     "emp_id": 129829,
-    "perf_titles": {
-      "YA": "豊かな暮らしASSET拡大パフォーマー",
-      "NX": "FAS-NX ASSET拡大パフォーマー",
-      "FX": "問診型FAS-FX拡張パフォーマー",
-      "YX": "FAS-Y YX拡張パフォーマー",
-      "SM": "ステーブルマネジメントパフォーマー",
-      "VC": "Premium Status ValueCourse26拡大パフォーマー"
-    }
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
     "base": "スマートライフ富里インター店",
     "name": "佐藤 凌太",
     "folder": "佐藤凌太",
-    "performer": "NX/VC",
+    "performer": "NX*/VC*",
     "shikaku": 0,
     "emp_id": 101258,
     "perf_titles": {
-      "NX": "ラウンド型FAS-NX拡張パフォーマー",
-      "VC": "Club Premium25 VC会員拡大パフォーマー"
-    }
+      "NX": "FAS-NX ASSET拡大パフォーマー",
+      "VC": "VC拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -222,7 +225,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 100702,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -232,7 +235,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 130879,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -242,7 +245,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116811,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1126,
@@ -252,7 +255,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 133824,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1301,
@@ -262,7 +265,7 @@
     "performer": "",
     "shikaku": 1,
     "emp_id": 101478,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1511,
@@ -272,7 +275,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 101221,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1511,
@@ -282,7 +285,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 101815,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1511,
@@ -292,7 +295,7 @@
     "performer": "",
     "shikaku": 1,
     "emp_id": 132011,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1511,
@@ -303,8 +306,9 @@
     "shikaku": 1,
     "emp_id": 130877,
     "perf_titles": {
-      "VC": "Premium Status ValueCourse26拡大パフォーマー（3マンツトライアル中）"
-    }
+      "VC": "Premium Status ValueCourse26拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1511,
@@ -314,7 +318,7 @@
     "performer": "",
     "shikaku": 1,
     "emp_id": 131810,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1511,
@@ -324,7 +328,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116561,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1554,
@@ -334,7 +338,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116413,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1554,
@@ -344,7 +348,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 131831,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1554,
@@ -354,17 +358,20 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 101252,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1554,
     "base": "DCL旭店内店",
     "name": "遠藤 晴香",
     "folder": "遠藤晴香",
-    "performer": "",
+    "performer": "NF*",
     "shikaku": 0,
     "emp_id": 133403,
-    "perf_titles": {}
+    "perf_titles": {
+      "NF": "新人FAS拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1554,
@@ -374,21 +381,21 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116661,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1568,
     "base": "DCL白井駅前店内店",
     "name": "富井 優太",
     "folder": "富井優太",
-    "performer": "FX/YX/VC",
+    "performer": "FX*/VC*",
     "shikaku": 1,
     "emp_id": 132844,
     "perf_titles": {
       "FX": "問診型FAS-FX拡張パフォーマー",
-      "YX": "FAS-Y YX拡張パフォーマー",
-      "VC": "Club Premium25 VC会員拡大パフォーマー"
-    }
+      "VC": "VC拡大パフォーマー"
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1556,
@@ -401,20 +408,18 @@
     "perf_titles": {
       "KT": "ラウンド型暮らしを止めないパフォーマー",
       "NX": "ラウンド型FAS-NX ASSET拡大パフォーマー"
-    }
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1556,
     "base": "DCL四街道店内店",
     "name": "星野 凌我",
     "folder": "星野凌我",
-    "performer": "NX*/YA*",
+    "performer": "",
     "shikaku": 1,
     "emp_id": 130581,
-    "perf_titles": {
-      "NX": "FAS-NX ASSET拡大パフォーマー（3マンツトライアル中）",
-      "YA": "豊かな暮らしASSET拡大パフォーマー（3マンツトライアル中）"
-    }
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1556,
@@ -427,7 +432,8 @@
     "perf_titles": {
       "FX": "問診型FAS-FX拡張パフォーマー",
       "YA": "エンジニア型豊かな暮らしASSET拡大パフォーマー"
-    }
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1568,
@@ -437,7 +443,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 100231,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1568,
@@ -447,7 +453,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116803,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1803,
@@ -457,7 +463,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 129024,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1803,
@@ -469,7 +475,8 @@
     "emp_id": 100929,
     "perf_titles": {
       "LL": "ラウンド型L&L lounge・L&Lコミュニティカレッジ会員拡大パフォーマー"
-    }
+    },
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1803,
@@ -479,7 +486,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116780,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1803,
@@ -489,7 +496,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116807,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1803,
@@ -499,7 +506,7 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 116823,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   },
   {
     "cd": 1803,
@@ -509,6 +516,6 @@
     "performer": "",
     "shikaku": 0,
     "emp_id": 131871,
-    "perf_titles": {}
+    "perf_date": "2026/12/16"
   }
 ]
