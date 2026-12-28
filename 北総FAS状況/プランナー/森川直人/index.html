@@ -156,7 +156,7 @@ body {
 .sub-tab.active { background: #4a7cc9; color: #fff; border-color: #4a7cc9; }
 .sub-sec { display: none; }
 .sub-sec.active { display: block; }
-/* 担当世帯メーター（FAS状況の切り替えボタンの下。全体 → うちAO生 → うちDX会員 の3段、同じ目盛り） */
+/* 担当世帯メーター（FAS状況の切り替えボタンの下。全体 → AO生 → 専門聴講生 → DX会員、最後にラーニングボックス。同じ目盛り） */
 .fas-meter { border: 1px solid rgba(74, 124, 201, 0.16); border-radius: 16px; padding: 16px 18px 18px; margin-bottom: 16px; background: linear-gradient(180deg, #fbfcff 0%, #fff 60%); box-shadow: 0 2px 12px rgba(74, 100, 160, 0.07); }
 .fm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); }
 .fm-kpi { padding: 0 14px; border-left: 1px solid #e4e9f4; min-width: 0; }
@@ -167,9 +167,11 @@ body {
 .fm-chip { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 700; border-radius: 12px; padding: 2px 12px; background: #e6f4ec; color: #22694a; }
 .fm-chip.bad { background: #fdecec; color: #b3404a; }
 .fm-chip.none { background: #eef1f7; color: #6a7090; }
-.fm-rows { display: grid; grid-template-columns: 76px 1fr 78px; gap: 12px; align-items: center; margin-top: 34px; }
+.fm-rows { display: grid; grid-template-columns: 92px 1fr 78px; gap: 10px 12px; align-items: center; margin-top: 34px; }
 .fm-l { font-size: 13px; font-weight: 700; color: #4a5070; white-space: nowrap; }
 .fm-l small { font-size: 10px; font-weight: 500; color: #6a7090; margin-right: 3px; }
+.fm-sep { grid-column: 1 / -1; border-top: 1px dashed #d5dcea; }
+.fm-l.two { line-height: 1.25; }
 .fm-p { position: relative; height: 18px; }
 .fm-p div { position: absolute; top: 0; height: 100%; }
 .fm-p .tr { left: 0; background: #edf1f9; border-radius: 9px; }
@@ -185,8 +187,8 @@ body {
     .fm-kpi { padding: 0 8px; }
     .fm-kpi span { font-size: 10px; }
     .fm-kpi b { font-size: 24px; }
-    .fm-rows { grid-template-columns: 62px 1fr 58px; gap: 12px 8px; }
-    .fm-l { font-size: 12px; }
+    .fm-rows { grid-template-columns: 76px 1fr 58px; gap: 10px 8px; }
+    .fm-l { font-size: 11px; }
 }
 /* 当月計画・実績の表（FAS状況、人材獲得）。保存キーは「…_狙い」のまま */
 .seg-grid { display: grid; grid-template-columns: 1fr 64px 64px; gap: 4px 8px; align-items: center; }
@@ -781,13 +783,15 @@ function renderRecruit() {
     document.getElementById("grid-recruit").innerHTML = h;
 }
 
-// 担当世帯メーター：全体 → うちAO生 → うちDX会員 を同じ目盛りの3段で出す。100〜200世帯が適正基準（200超は超えた分、100未満は棒が赤）
+// 担当世帯メーター：全体 → うちAO生 → うち専門聴講生 → うちDX会員 → ラーニングボックス を同じ目盛りで出す。100〜200世帯が適正基準（200超は超えた分、100未満は棒が赤）
 //  全体＝累計の「担当軒数」、AO生＝一般＋専門、DX＝うちDX会員（他DLPのDX担当軒数は含まない）。各段の薄い下地＝1つ上の段の長さ
+//  ラーニングボックス＝AO生のシートボックス受注（第1期＋第2期）。DX会員だけの件数はシートに無いので「うち」にはしない
 var FM_MIN = 100, FM_MAX = 200;
 function renderFasMeter() {
     var item = function(n) { return FAS_SEG.filter(function(it) { return it.common === n; })[0]; };
     var sum = function(n) { return segVal(item(n), "AO生", false) + segVal(item(n), "AO生以外", false); };
-    var all = sum("担当軒数"), ppl = sum("担当人数"), ao = segVal(item("担当軒数"), "AO生", false), dx = sv("内DX会員軒数");
+    var all = sum("担当軒数"), ppl = sum("担当人数"), ao = segVal(item("担当軒数"), "AO生", false),
+        sen = sv("内専門聴講生軒数"), dx = sv("内DX会員軒数"), lb = sbSumSide("受注", "AO生", false);
     var scale = Math.max(FM_MAX + 50, all);  // 右端の世帯数
     var w = function(v) { return (Math.max(0, v) / scale * 100) + "%"; };
     var over = all > FM_MAX, low = all < FM_MIN;
@@ -796,8 +800,8 @@ function renderFasMeter() {
         : low ? ["bad", "▼ 適正基準まで あと" + (FM_MIN - all) + "世帯"] : ["", "✓ 適正基準内"];
     var kpi = function(name, v, unit) { return '<div class="fm-kpi"><span>' + name + '</span><b>' + v + '<small>' + unit + '</small></b></div>'; };
     var bar = function(v, color, flat) { return v > 0 ? '<div class="br" style="width:' + w(v) + ';background:' + color + (flat ? ";border-radius:9px 0 0 9px" : "") + '"></div>' : ""; };
-    var row = function(label, plot, v, note) {
-        return '<div class="fm-l">' + label + '</div><div class="fm-p">' + plot + '</div><div class="fm-v"><b>' + v + '</b>世帯' + (note ? '<em>' + note + '</em>' : "") + '</div>';
+    var row = function(label, plot, v, note, unit) {
+        return '<div class="fm-l">' + label + '</div><div class="fm-p">' + plot + '</div><div class="fm-v"><b>' + v + '</b>' + (unit || "世帯") + (note ? '<em>' + note + '</em>' : "") + '</div>';
     };
     var pct = function(v, of, name) { return of > 0 ? name + "の" + Math.round(v / of * 100) + "%" : ""; };
     var track = function(v) { return '<div class="tr" style="width:' + w(v) + '"></div>'; };
@@ -811,7 +815,10 @@ function renderFasMeter() {
             + bar(Math.min(all, FM_MAX), low ? "#e58a90" : "#9dbbea", over)
             + (over ? '<div class="ov" style="left:' + w(FM_MAX) + ';width:' + w(all - FM_MAX) + '"></div>' : ""), all, "")
         + row("<small>うち</small>AO生", track(all) + bar(ao, "#4a7cc9"), ao, pct(ao, all, "全体"))
-        + row("<small>うち</small>DX会員", track(ao) + bar(dx, "#7a62b8"), dx, pct(dx, ao, "AO生"))
+        + row("<small>うち</small>専門聴講生", track(ao) + bar(sen, "#5a66c0"), sen, pct(sen, ao, "AO生"))
+        + row("<small>うち</small>DX会員", track(sen) + bar(dx, "#8a5fb5"), dx, pct(dx, sen, "専門"))
+        + '<div class="fm-sep"></div>'
+        + row("ラーニング<br>ボックス", bar(lb, "#2f9a8c"), lb, "AO生の受注", "件").replace('class="fm-l">ラ', 'class="fm-l two">ラ')
         + '</div>';
 }
 
