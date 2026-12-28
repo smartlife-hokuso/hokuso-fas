@@ -639,6 +639,8 @@ function sbTable(side) {
 //  表示・保存は sb と同じ（sbSide）。校長候補はフォームに無いので common（手入力）のまま
 function inflInfoRow() {
     var t = sheetData["影響力層_反映日時"];
+    // GASは日本時間の「12/20 18:04」を書くが、シートが日付に変換しシートの時間帯（米国太平洋）のISO形式で返すので、同じ時間帯で読み戻す
+    if (/^\d{4}-\d\d-\d\dT/.test(t)) t = new Date(t).toLocaleString("ja-JP", { timeZone: "America/Los_Angeles", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
     var h = '<div class="sg-info">全体は北総地区「人材・現有影響力層状況フォーム」（全リスト）の担当ごとの人数から自動（1時間ごと'
         + (t ? "・フォーム " + t + " 更新分" : "・まだ反映前") + '）。直すときはフォームを直してください。'
         + 'AO生の人数は「AO生」から入力、AO生以外＝全体−AO生。校長候補は手入力</div>';
