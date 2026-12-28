@@ -156,6 +156,34 @@ body {
 .sub-tab.active { background: #4a7cc9; color: #fff; border-color: #4a7cc9; }
 .sub-sec { display: none; }
 .sub-sec.active { display: block; }
+/* 担当世帯メーター（FAS状況の切り替えボタンの下。外側＝担当軒数、中＝AO生、いちばん中＝DX） */
+.fas-meter { border: 1px solid rgba(74, 124, 201, 0.2); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; background: #fff; }
+.fm-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+.fm-t { font-size: 13px; font-weight: 700; color: #4a6090; }
+.fm-n { font-size: 24px; line-height: 1.1; font-weight: 700; color: #3a4060; }
+.fm-n small { font-size: 12px; margin-left: 2px; }
+.fm-chip { font-size: 12px; font-weight: 700; border-radius: 12px; padding: 2px 10px; background: #e3f4ea; color: #22694a; }
+.fm-chip.bad { background: #fde7e8; color: #b3303c; }
+.fm-chip.none { background: #eef1f7; color: #6a7090; }
+.fm-plot { position: relative; height: 40px; }
+.fm-track { position: absolute; left: 0; top: 0; bottom: 0; background: #f1f4fa; border-radius: 6px; }
+.fm-ok { position: absolute; top: 0; bottom: 0; background: #d5efdf; }
+.fm-ok span { position: absolute; left: 0; right: 0; top: -18px; text-align: center; font-size: 10px; line-height: 16px; font-weight: 700; color: #22694a; white-space: nowrap; }
+.fm-bar { position: absolute; left: 0; border-radius: 0 4px 4px 0; }
+.fm-all { top: 4px; height: 32px; background: #a9c1e8; }
+.fm-all.low { background: #f0a0a6; }
+.fm-all.cut { border-radius: 0; }
+.fm-over { position: absolute; top: -2px; height: 44px; background: #d9434f; border-radius: 0 6px 6px 0; box-shadow: 0 2px 8px rgba(217, 67, 79, 0.35); }
+.fm-ao { top: 10px; height: 20px; background: #3f6fbe; box-shadow: 0 0 0 1.5px #fff; }
+.fm-dx { top: 15px; height: 10px; background: #d18f00; box-shadow: 0 0 0 1px #fff; }
+.fm-line { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed #6a7090; }
+.fm-axis { position: relative; height: 16px; margin-top: 5px; font-size: 10px; color: #6a7090; }
+.fm-axis span { position: absolute; transform: translateX(-50%); }
+.fm-axis span:first-child { transform: none; }
+.fm-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12px; color: #4a5070; }
+.fm-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.fm-leg b { font-size: 14px; margin: 0 1px 0 4px; }
+.fm-leg em { font-style: normal; font-size: 11px; color: #6a7090; }
 /* 当月計画・実績の表（FAS状況、人材獲得）。保存キーは「…_狙い」のまま */
 .seg-grid { display: grid; grid-template-columns: 1fr 64px 64px; gap: 4px 8px; align-items: center; }
 .seg-grid.seg3 { grid-template-columns: 1fr 64px 64px 64px; }
@@ -395,6 +423,7 @@ body {
                     <button class="sub-tab" data-sub="ao"><span class="new-badge">NEW</span>AO生</button>
                     <button class="sub-tab" data-sub="non"><span class="new-badge">NEW</span>AO生以外</button>
                 </div>
+                <div class="fas-meter" id="fasMeter"></div>
                 <div class="sub-sec active" id="sub-total">
                     <div class="sb-status">AO生＋AO生以外の合計（自動）。入力は「AO生」「AO生以外」から行ってください／影響力層から下は見出しを押すと開きます</div>
                     <div class="acc-list" id="grid-fastotal"></div>
@@ -748,8 +777,39 @@ function renderRecruit() {
     document.getElementById("grid-recruit").innerHTML = h;
 }
 
+// 担当世帯メーター：100〜150世帯が適正。150超は超えた分が赤く飛び出し、100未満は全体が赤
+//  全体＝累計の「担当軒数」、AO生＝一般＋専門、DX＝うちDX会員（他DLPのDX担当軒数は含まない）。すべて同じ目盛り
+var FM_MIN = 100, FM_MAX = 150;
+function renderFasMeter() {
+    var ken = FAS_SEG.filter(function(it) { return it.common === "担当軒数"; })[0];
+    var ao = segVal(ken, "AO生", false), non = segVal(ken, "AO生以外", false), all = ao + non, dx = sv("内DX会員軒数");
+    var scale = Math.max(200, all);  // 右端の世帯数
+    var w = function(v) { return (Math.max(0, v) / scale * 100) + "%"; };
+    var pct = function(v, of) { return of > 0 ? "（" + Math.round(v / of * 100) + "%）" : ""; };
+    var over = all > FM_MAX, low = all < FM_MIN;
+    var chip = all <= 0 ? ["none", "まだ入力がありません"]
+        : over ? ["bad", "▲ 適正より " + (all - FM_MAX) + "世帯 多い"]
+        : low ? ["bad", "▼ 適正まで あと" + (FM_MIN - all) + "世帯"] : ["", "✓ 適正"];
+    var bar = function(cls, v) { return v > 0 ? '<div class="fm-bar ' + cls + '" style="width:' + w(v) + '"></div>' : ""; };
+    var leg = function(c, name, v, note) { return '<span><i style="background:' + c + '"></i>' + name + '<b>' + v + '</b>世帯<em>' + note + '</em></span>'; };
+    document.getElementById("fasMeter").innerHTML =
+        '<div class="fm-head"><span class="fm-t">担当世帯</span><span class="fm-n">' + all + '<small>世帯</small></span>'
+        + '<span class="fm-chip ' + chip[0] + '">' + chip[1] + '</span></div>'
+        + '<div class="fm-plot" role="img" aria-label="担当' + all + '世帯、うちAO生' + ao + '世帯、うちDX会員' + dx + '世帯。適正は100〜150世帯">'
+        + '<div class="fm-track" style="width:' + w(FM_MAX) + '"></div>'
+        + '<div class="fm-ok" style="left:' + w(FM_MIN) + ';width:' + w(FM_MAX - FM_MIN) + '"><span>適正</span></div>'
+        + bar("fm-all" + (low ? " low" : "") + (over ? " cut" : ""), Math.min(all, FM_MAX))
+        + (over ? '<div class="fm-over" style="left:' + w(FM_MAX) + ';width:' + w(all - FM_MAX) + '"></div>' : "")
+        + bar("fm-ao", ao) + bar("fm-dx", dx)
+        + '<div class="fm-line" style="left:' + w(FM_MIN) + '"></div><div class="fm-line" style="left:' + w(FM_MAX) + '"></div></div>'
+        + '<div class="fm-axis"><span style="left:0">0</span><span style="left:' + w(FM_MIN) + '">100</span><span style="left:' + w(FM_MAX) + '">150</span></div>'
+        + '<div class="fm-leg">' + leg("#3f6fbe", "AO生", ao, pct(ao, all)) + leg("#d18f00", "うちDX会員", dx, ao > 0 ? "（AO生の" + Math.round(dx / ao * 100) + "%）" : "")
+        + leg(low ? "#f0a0a6" : "#a9c1e8", "AO生以外", non, pct(non, all)) + (over ? leg("#d9434f", "150を超えた分", all - FM_MAX, "") : "") + '</div>';
+}
+
 function renderAll() {
     VCEX_ITEMS.forEach(function(k) { sheetData["AO生以外_" + k] = vcSide(k, "AO生以外", false); });  // 入力欄の比較用（シートには無い）
+    renderFasMeter();
     renderTotal("grid-fastotal");
     renderSegment("grid-fasao", "AO生");
     renderSegment("grid-fasnon", "AO生以外");
