@@ -170,6 +170,7 @@ body {
 .fm-sum .dots i { flex: 1; height: 8px; border-radius: 4px; background: #d5dcea; }
 .fm-sum .dots i.ok { background: #3fa678; }
 .fm-rows { position: relative; display: grid; grid-template-columns: 112px 1fr 84px; gap: 14px 14px; align-items: center; margin-top: 16px; }
+.fm-warn { margin-top: 10px; padding: 6px 12px; border-radius: 10px; background: #fff3f0; border: 1px solid #f0b8b0; color: #a63e35; font-size: 12px; }
 .fm-rows.plain { margin-top: 4px; }
 .fm-l { font-size: 14px; line-height: 1.35; font-weight: 700; color: #3a4060; white-space: nowrap; }
 .fm-l small { display: block; font-size: 11px; font-weight: 500; color: #6a7090; }
@@ -597,7 +598,9 @@ var SB_ITEMS = ["枠おさえ", "スタンバイ", "受注", "完了"];
 function sbSide(key, side, target) {
     if (target) return sv(side + "_" + key + "_狙い");
     var ao = sv("AO生_" + key);
-    return side === "AO生" ? ao : Math.max(0, sv(key) - ao);
+    if (side === "AO生") return ao;
+    // シートボックスは引いたまま（マイナスを0にすると AO生＋AO生以外 が全体と合わなくなる。12/29）。影響力層は0まで
+    return /^第\d期シートボックス/.test(key) ? sv(key) - ao : Math.max(0, sv(key) - ao);
 }
 // 横並びの表。side = "累計" / "AO生" / "AO生以外"
 function sbTable(side) {
@@ -620,7 +623,7 @@ function sbTable(side) {
         });
         h += ro(tp, "tgt sum") + ro(ta, "sum");
     });
-    var note = side === "AO生以外" ? "AO生以外の実績＝全体−AO生（自動）"
+    var note = side === "AO生以外" ? "AO生以外の実績＝全体−AO生（自動）。マイナスは、AO生を入れた期（申込日で分けた第1期・第2期）が帳票の期とずれているときなどに出ます"
         : side === "AO生" ? "12/16 SeatBOXの契約（提供中）から、申込日 〜10/31＝第1期、11/1〜＝第2期 として「受注」に入れました。完了したかどうかは帳票から分からないため、完了したものは「編集する」から受注→完了へ直してください" : "";
     return h + '</div>' + (note ? '<div class="sg-info">' + note + '</div>' : "");
 }
@@ -834,7 +837,10 @@ function renderFasMeter(view) {
         sen = sv("内専門聴講生軒数"), dx = sv("内DX会員軒数"),
         l1 = sv("第1期シートボックス受注"), l2 = sv("第2期シートボックス受注"), ac = sv("アカデミアボックス受注"),
         hasAc = sheetData["アカデミアボックス受注"] !== undefined;
-    if (!isTotal) { l1 = sbSide("第1期シートボックス受注", side, false); l2 = sbSide("第2期シートボックス受注", side, false); ac = 0; }  // アカデミアはAO生の区別が無いので累計だけ
+    if (!isTotal) { l1 = sbSide("第1期シートボックス受注", side, false); l2 = sbSide("第2期シートボックス受注", side, false); ac = 0; }
+    // AO生の件数が全体より多い（入力と帳票が合っていない）ときは、AO生以外は0件にして注意を出す
+    var sbBad = !isTotal && sv("第1期シートボックス受注") + sv("第2期シートボックス受注") < sv("AO生_第1期シートボックス受注") + sv("AO生_第2期シートボックス受注");
+    if (sbBad && view === "non") l1 = l2 = 0;  // アカデミアはAO生の区別が無いので累計だけ
     var end = !isTotal ? Math.max(1, all) : all < FM_MIN ? FM_MIN * 1.2 : Math.max(FM_MAX, all), frac = Math.max(0, all) / end * 100;  // frac＝担当世帯の棒の長さ(%)
     var cleared = [];
     var kpi = function(name, v, unit) { return '<div class="fm-kpi"><span>' + name + '</span><b>' + v + '<small>' + unit + '</small></b></div>'; };
@@ -895,9 +901,10 @@ function renderFasMeter(view) {
         + (cleared.length < 2 ? "" : '<div class="fm-sum">達成した項目 <b>' + n + '／' + cleared.length + '</b><span class="dots">'
         + cleared.map(function(c, i) { return '<i class="' + (i < n ? "ok" : "") + '"></i>'; }).join("") + '</span></div>')
         + '<div class="fm-rows' + (isTotal ? "" : " plain") + '" style="grid-template-rows:repeat(' + last + ',auto)">' + rows + '</div>'
-        + '<div class="fm-leg"><span><i style="background:#169c88"></i>ラーニングボックス<b>' + (l1 + l2) + '</b>件<em>（第1期 ' + l1 + '＋第2期 ' + l2 + '）</em></span>'
+        + '<div class="fm-leg"><span><i style="background:#169c88"></i>ラーニングボックス<b>' + (l1 + l2) + '</b>件' + (isTotal || (l1 >= 0 && l2 >= 0) ? '<em>（第1期 ' + l1 + '＋第2期 ' + l2 + '）</em>' : "") + '</span>'
         + (isTotal ? '<span><i style="background:#e08a2e"></i>アカデミア' + (hasAc ? '<b>' + ac + '</b>件' : '<em>（反映待ち）</em>') + '</span>'
-            : '<span><em>' + (view === "ao" ? "AO生の件数は入力した数字です（自動更新なし）" : "全体の受注−AO生の受注") + '／アカデミアは累計に表示</em></span>') + '</div>';
+            : '<span><em>' + (view === "ao" ? "AO生の件数は入力した数字です（自動更新なし）" : "全体の受注−AO生の受注") + '／アカデミアは累計に表示</em></span>') + '</div>'
+        + (sbBad ? '<div class="fm-warn">⚠ シートボックス受注は、AO生の件数が全体の件数より多くなっています。AO生の受注を確認してください</div>' : "");
 }
 
 function renderAll() {
