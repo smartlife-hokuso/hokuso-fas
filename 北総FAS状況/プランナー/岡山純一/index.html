@@ -169,21 +169,30 @@ body {
 .fm-sum .dots { display: flex; gap: 4px; flex: 1; max-width: 200px; margin-left: auto; }
 .fm-sum .dots i { flex: 1; height: 8px; border-radius: 4px; background: #d5dcea; }
 .fm-sum .dots i.ok { background: #3fa678; }
-.fm-rows { display: grid; grid-template-columns: 112px 1fr 84px; gap: 14px 14px; align-items: center; margin-top: 16px; }
+.fm-rows { position: relative; display: grid; grid-template-columns: 112px 1fr 84px; gap: 14px 14px; align-items: center; margin-top: 16px; }
 .fm-l { font-size: 14px; line-height: 1.35; font-weight: 700; color: #3a4060; white-space: nowrap; }
 .fm-l small { display: block; font-size: 11px; font-weight: 500; color: #6a7090; }
 .fm-p { position: relative; height: 16px; border-radius: 8px; background: #edf1f9; }
 .fm-p.rate { background: none; }
+.fm-p.top { height: 28px; margin-top: 20px; }
+.fm-p.top .fill { border-radius: 8px; }
+.fm-p.top .bs { top: -4px; height: 36px; background: rgba(120, 205, 160, 0.16); border: 2px solid #6fb894; border-radius: 8px; z-index: 1; }
+.fm-p.top .bl { position: absolute; top: -22px; font-size: 11px; line-height: 16px; font-weight: 700; color: #2c7354; white-space: nowrap; }
+.fm-p.top .now { position: absolute; top: 0; line-height: 28px; font-size: 14px; font-weight: 700; color: #26345a; white-space: nowrap; z-index: 2; }
+.fm-gl { position: absolute; grid-column: 2 / 3; top: 50px; bottom: 34px; left: 0; right: 0; pointer-events: none; z-index: 1; }
+.fm-gl i { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dotted #2c7354; margin-left: -1px; opacity: 0.6; }
+.fm-gl.end { bottom: 24px; }
+.fm-gl.end i { border-left-color: #7d8aa8; }
 .fm-p .tr { position: absolute; left: 0; top: 0; height: 100%; border-radius: 8px; background: #e6ecf7; }
 .fm-p .fill { position: absolute; left: 0; top: 0; height: 100%; display: flex; gap: 2px; border-radius: 8px; overflow: hidden; }
 .fm-p .fill i { height: 100%; }
 .fm-p .bs { position: absolute; top: -5px; height: 26px; background: rgba(110, 190, 150, 0.26); border-radius: 6px; }
 .fm-p .goal { position: absolute; top: -6px; height: 28px; width: 0; border-left: 3px solid #2c7354; margin-left: -1.5px; border-radius: 2px; }
 .fm-c { position: relative; height: 16px; margin-top: 7px; font-size: 11px; line-height: 16px; color: #6a7090; white-space: nowrap; }
-.fm-c span { position: absolute; }
+.fm-c span { position: absolute; z-index: 2; background: #fff; border-radius: 4px; padding: 0 2px; }
 .fm-c .g { transform: translateX(-50%); color: #2c7354; font-weight: 700; }
 .fm-hd { position: relative; height: 16px; margin-bottom: -6px; font-size: 11px; line-height: 16px; color: #6a7090; white-space: nowrap; }
-.fm-hd span { position: absolute; }
+.fm-hd span { position: absolute; z-index: 2; background: #fff; padding: 0 2px; }
 .fm-hd.r { text-align: right; }
 .fm-c b { color: #3a4060; font-size: 12px; }
 .fm-v { text-align: right; line-height: 1.25; white-space: nowrap; font-size: 11px; color: #6a7090; }
@@ -192,7 +201,7 @@ body {
 .fm-v.ok b, .fm-v.ok { color: #22694a; }
 .fm-v.bad { color: #b3404a; font-weight: 700; }
 .fm-v.bad b { color: #b3404a; }
-.fm-act { grid-column: 1 / -1; margin-top: -8px; text-align: right; }
+.fm-act { position: relative; z-index: 2; grid-column: 1 / -1; margin-top: -8px; text-align: right; }
 .fm-act span { display: inline-block; padding: 3px 14px; border-radius: 14px; background: #c8434e; color: #fff; font-size: 13px; font-weight: 700; }
 .fm-sep { grid-column: 1 / -1; border-top: 1px dashed #d5dcea; margin-bottom: -4px; }
 .fm-leg { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 12px; font-size: 12px; color: #4a5070; }
@@ -821,7 +830,7 @@ function renderFasMeter() {
     var cleared = [];
     var kpi = function(name, v, unit) { return '<div class="fm-kpi"><span>' + name + '</span><b>' + v + '<small>' + unit + '</small></b></div>'; };
     var row = function(name, note, plot, cap, cls, big, sub) {
-        return '<div class="fm-l">' + name + '<small>' + note + '</small></div><div><div class="fm-p' + (name === "担当世帯" ? "" : " rate") + '">' + plot + '</div><div class="fm-c">' + cap + '</div></div>'
+        return '<div class="fm-l">' + name + '<small>' + note + '</small></div><div><div class="fm-p' + (name === "担当世帯" ? " top" : " rate") + '">' + plot + '</div><div class="fm-c">' + cap + '</div></div>'
             + '<div class="fm-v ' + cls + '"><b>' + big + '</b>' + sub + '</div>';
     };
     // 担当世帯：100〜200の帯に入っているか
@@ -832,8 +841,10 @@ function renderFasMeter() {
         var plot = '<div class="bs" style="left:' + w(FM_MIN) + ';right:' + (100 - Math.min(100, FM_MAX / end * 100)) + '%"></div><div class="fill" style="width:' + w(all) + '">'
             + '<i style="flex:' + Math.min(all, FM_MAX) + ';background:' + (low ? "#e58a90" : "#86aae4") + '"></i>'
             + (over ? '<i style="flex:' + (all - FM_MAX) + ';background:#e58a90"></i>' : "") + '</div>';
+        plot += '<span class="bl" style="' + (low ? "right:0" : "left:" + w(FM_MIN)) + '">適正 ' + FM_MIN + '〜' + FM_MAX + '世帯</span>'
+            + '<span class="now" style="left:' + (frac > 40 ? "10px" : "calc(" + frac + "% + 8px)") + '">' + (all > 0 ? all + "世帯" : "") + '</span>';
         var cap = '<span class="g" style="left:' + w(FM_MIN) + '">' + FM_MIN + '</span>' + (low ? "" : '<span class="g" style="left:' + w(FM_MAX) + (FM_MAX / end > 0.97 ? ';transform:translateX(-100%)' : "") + '">' + FM_MAX + '</span>');
-        return row("担当世帯", "基準 " + FM_MIN + "〜" + FM_MAX + "世帯", plot, cap, all <= 0 ? "" : ok ? "ok" : "bad",
+        return row("担当世帯", "全体", plot, cap, all <= 0 ? "" : ok ? "ok" : "bad",
             all <= 0 ? "–" : ok ? "✓" : over ? "+" + (all - FM_MAX) : "−" + (FM_MIN - all), all <= 0 ? "未入力" : ok ? "基準内" : over ? "世帯 多い" : "世帯 足りない")
             + (all > 0 && !ok ? '<div class="fm-act"><span>' + (over ? "要引き継ぎ" : "要引き継ぎを受ける") + '</span></div>' : "");
     };
@@ -851,19 +862,22 @@ function renderFasMeter() {
         return row(name, v + unit + (all > 0 ? "（" + Math.floor(v / all * 100) + "%）" : ""), plot, cap, ok ? "ok" : "",
             all > 0 ? ach + "<small>%</small>" : "–", all <= 0 ? "" : ok ? "✓ 達成" : "あと" + (goal - v) + unit);
     };
-    var rows = allRow() + '<div class="fm-sep"></div><div class="fm-hd"></div><div class="fm-hd"><span style="left:0">0</span>' + (frac > 90 ? '<span style="left:' + frac / 2 + '%;transform:translateX(-50%)">50%</span>' : "")
-        + (all > 0 ? '<span style="left:' + frac + '%;transform:translateX(' + (frac > 47 ? "-100%" : frac > 12 ? "-50%" : "0") + ')">担当 ' + all + '世帯</span>' : "") + '</div><div class="fm-hd r">達成率</div>'
+    var rows = allRow() + '<div class="fm-sep"></div><div class="fm-hd"></div><div class="fm-hd"><span style="left:0">0</span>' + (all > 0 ? '<span style="left:' + frac + '%;transform:translateX(' + (frac > 47 ? "-100%" : frac > 12 ? "-50%" : "0") + ')">100%＝' + all + '世帯</span>' : "") + '</div><div class="fm-hd r">達成率</div>'
         + rateRow("AO生", FM_RATE.ao, [[ao, "#4a7cc9"]], "世帯")
         + rateRow("専門聴講生", FM_RATE.sen, [[sen, "#5a66c0"]], "世帯")
         + rateRow("DX会員", FM_RATE.dx, [[dx, "#8a5fb5"]], "世帯")
         + rateRow("シートボックス", FM_RATE.sb, [[l1 + l2, "#169c88"], [ac, "#e08a2e"]], "件");
+    // 罫線：各項目の基準の位置から担当世帯の棒まで伸ばす点線（緑）と、担当世帯の棒の終わり＝100%（灰）。行の番号で縦の範囲を決める
+    var first = all > 0 && !cleared[0] ? 5 : 4, last = first + 3;  // AO生の行（札があると1行ずれる）
+    var gl = function(pos, toRow, cls) { return '<div class="fm-gl' + cls + '" style="grid-row:1/' + (toRow + 1) + '"><i style="left:' + pos + '%"></i></div>'; };
+    if (all > 0) rows += [FM_RATE.ao, FM_RATE.sen, FM_RATE.dx, FM_RATE.sb].map(function(r, i) { return gl(r * frac / 100, first + i, ""); }).join("") + gl(frac, last, " end");
     var n = cleared.filter(Boolean).length;
     document.getElementById("fasMeter").innerHTML =
         '<div class="fm-kpis">' + kpi("担当世帯", all, "世帯") + kpi("担当人数", ppl, "人")
         + kpi("1世帯あたり平均", all > 0 && ppl > 0 ? (ppl / all).toFixed(1) : "–", "人") + '</div>'
         + '<div class="fm-sum">適正基準クリア <b>' + n + '／' + cleared.length + '</b><span class="dots">'
         + cleared.map(function(c, i) { return '<i class="' + (i < n ? "ok" : "") + '"></i>'; }).join("") + '</span></div>'
-        + '<div class="fm-rows">' + rows + '</div>'
+        + '<div class="fm-rows" style="grid-template-rows:repeat(' + last + ',auto)">' + rows + '</div>'
         + '<div class="fm-leg"><span><i style="background:#169c88"></i>ラーニングボックス<b>' + (l1 + l2) + '</b>件<em>（第1期 ' + l1 + '＋第2期 ' + l2 + '）</em></span>'
         + '<span><i style="background:#e08a2e"></i>アカデミア' + (hasAc ? '<b>' + ac + '</b>件' : '<em>（反映待ち）</em>') + '</span></div>';
 }
