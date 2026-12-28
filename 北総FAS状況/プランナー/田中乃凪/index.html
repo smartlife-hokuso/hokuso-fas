@@ -164,6 +164,13 @@ body {
 .fm-kpi span { display: block; font-size: 11px; color: #6a7090; white-space: nowrap; }
 .fm-kpi b { display: block; font-size: 28px; line-height: 1.25; font-weight: 700; color: #3a4060; white-space: nowrap; }
 .fm-kpi b small { font-size: 12px; font-weight: 500; margin-left: 3px; color: #6a7090; }
+.fm-avg { font-size: 11px; line-height: 1.4; margin-top: 4px; }
+.fm-avg > div { height: 6px; border-radius: 3px; background: #e6ecf7; overflow: hidden; margin-bottom: 3px; }
+.fm-avg i { display: block; height: 100%; border-radius: 3px; background: #4a7cc9; }
+.fm-avg em { display: inline-block; font-style: normal; white-space: nowrap; margin-right: 8px; font-weight: 700; color: #2c7354; }
+.fm-avg em.r { font-weight: 500; color: #6a7090; }
+.fm-avg.ok i { background: #3fa678; }
+.fm-avg.ok em.r { font-weight: 700; color: #22694a; }
 .fm-sum { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 8px 14px; border-radius: 12px; background: #f1f5fc; font-size: 13px; font-weight: 700; color: #4a5070; }
 .fm-sum b { font-size: 20px; line-height: 1.2; color: #3a4060; }
 .fm-sum .dots { display: flex; gap: 4px; flex: 1; max-width: 200px; margin-left: auto; }
@@ -215,6 +222,7 @@ body {
     .fm-kpi { padding: 0 8px; }
     .fm-kpi span { font-size: 10px; }
     .fm-kpi b { font-size: 24px; }
+    .fm-avg { font-size: 10px; }
     .fm-rows { grid-template-columns: 82px 1fr 62px; gap: 14px 8px; }
     .fm-l { font-size: 12px; }
     .fm-l small { font-size: 10px; }
@@ -825,7 +833,7 @@ function renderRecruit() {
 //  言葉（ユーザー指定）：「適正基準」は担当世帯だけ。ほかの項目は「目標値」
 //  切り替えごとに100%が変わる（ユーザー指定）：累計＝担当世帯／AO生＝AO生の世帯数／AO生以外＝AO生以外の世帯数（中身はシートボックスだけ）
 //  AO生タブの専門・DXの目標は、累計の目標と合うように AO生の目標で割った割合（30÷70＝43%、20÷70＝29%）。シートボックスはどのタブも70%
-var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 70 };
+var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 70 }, FM_AVG = 2.8;  // FM_AVG＝1世帯あたり平均人数の目標値（ユーザー指定。全タブ共通）
 function renderFasMeter(view) {
     var act = document.querySelector(".sub-tab.active");
     view = view || (act ? act.dataset.sub : "total");
@@ -894,10 +902,16 @@ function renderFasMeter(view) {
     var first = isTotal && all > 0 && !cleared[0] ? 5 : 4, last = first + list.length - 1;  // 最初の項目の行（札があると1行ずれる）
     var gl = function(pos, toRow, cls) { return '<div class="fm-gl' + cls + '" style="grid-row:1/' + (toRow + 1) + '"><i style="left:' + pos + '%"></i></div>'; };
     if (all > 0) rows += list.map(function(x, i) { return gl(x[1][0] / x[1][1] * frac, first + i, ""); }).join("") + gl(frac, last, " end");
+    // 1世帯あたり平均：目標値2.8人。画面に出す小数1桁の数字で判定する
+    var avg = all > 0 && ppl > 0 ? Math.round(ppl / all * 10) / 10 : null, avgOk = avg !== null && avg >= FM_AVG;
+    cleared.push(avgOk);
+    var avgKpi = '<div class="fm-kpi"><span>1世帯あたり平均</span><b>' + (avg === null ? "–" : avg.toFixed(1)) + '<small>人</small></b>'
+        + '<div class="fm-avg' + (avgOk ? " ok" : "") + '"><div><i style="width:' + Math.min(100, (avg || 0) / FM_AVG * 100) + '%"></i></div>'
+        + '<em>目標値 ' + FM_AVG.toFixed(1) + '人</em>' + (avg === null ? "" : '<em class="r">' + (avgOk ? "✓ 達成" : "あと" + (FM_AVG - avg).toFixed(1) + "人") + '</em>') + '</div></div>';
     var n = cleared.filter(Boolean).length;
     document.getElementById("fasMeter").innerHTML =
         '<div class="fm-kpis">' + kpi(isTotal ? "担当世帯" : side + "の世帯", all, "世帯") + kpi(isTotal ? "担当人数" : side + "の人数", ppl, "人")
-        + kpi("1世帯あたり平均", all > 0 && ppl > 0 ? (ppl / all).toFixed(1) : "–", "人") + '</div>'
+        + avgKpi + '</div>'
         + (cleared.length < 2 ? "" : '<div class="fm-sum">達成した項目 <b>' + n + '／' + cleared.length + '</b><span class="dots">'
         + cleared.map(function(c, i) { return '<i class="' + (i < n ? "ok" : "") + '"></i>'; }).join("") + '</span></div>')
         + '<div class="fm-rows' + (isTotal ? "" : " plain") + '" style="grid-template-rows:repeat(' + last + ',auto)">' + rows + '</div>'
