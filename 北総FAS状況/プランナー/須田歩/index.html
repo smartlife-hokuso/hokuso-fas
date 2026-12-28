@@ -818,6 +818,7 @@ function renderRecruit() {
 //  全段が同じ世帯の目盛り。いちばん上の担当世帯の棒の終わり＝下の段の100%（ユーザー指定）で、基準70%の線はその7割の位置。右の数字は達成率
 //  目盛りの右端：100世帯未満の人は120（棒が短くなりすぎないように）、200までは200、超えたらその世帯数
 //  DX＝うちDX会員（他DLPのDX担当軒数は含まない）。シートボックス＝全体の受注（毎日の帳票から自動）で、ラーニングボックス（第1期＋第2期）＋アカデミア
+//  言葉（ユーザー指定）：「適正基準」は担当世帯だけ。ほかの項目は「目標値」
 var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 70 };
 function renderFasMeter() {
     var item = function(n) { return FAS_SEG.filter(function(it) { return it.common === n; })[0]; };
@@ -841,11 +842,11 @@ function renderFasMeter() {
         var plot = '<div class="bs" style="left:' + w(FM_MIN) + ';right:' + (100 - Math.min(100, FM_MAX / end * 100)) + '%"></div><div class="fill" style="width:' + w(all) + '">'
             + '<i style="flex:' + Math.min(all, FM_MAX) + ';background:' + (low ? "#e58a90" : "#86aae4") + '"></i>'
             + (over ? '<i style="flex:' + (all - FM_MAX) + ';background:#e58a90"></i>' : "") + '</div>';
-        plot += '<span class="bl" style="' + (low ? "right:0" : "left:" + w(FM_MIN)) + '">適正 ' + FM_MIN + '〜' + FM_MAX + '世帯</span>'
+        plot += '<span class="bl" style="' + (low ? "right:0" : "left:" + w(FM_MIN)) + '">適正基準 ' + FM_MIN + '〜' + FM_MAX + '世帯</span>'
             + '<span class="now" style="left:' + (frac > 40 ? "10px" : "calc(" + frac + "% + 8px)") + '">' + (all > 0 ? all + "世帯" : "") + '</span>';
         var cap = '<span class="g" style="left:' + w(FM_MIN) + '">' + FM_MIN + '</span>' + (low ? "" : '<span class="g" style="left:' + w(FM_MAX) + (FM_MAX / end > 0.97 ? ';transform:translateX(-100%)' : "") + '">' + FM_MAX + '</span>');
         return row("担当世帯", "全体", plot, cap, all <= 0 ? "" : ok ? "ok" : "bad",
-            all <= 0 ? "–" : ok ? "✓" : over ? "+" + (all - FM_MAX) : "−" + (FM_MIN - all), all <= 0 ? "未入力" : ok ? "基準内" : over ? "世帯 多い" : "世帯 足りない")
+            all <= 0 ? "–" : ok ? "✓" : over ? "+" + (all - FM_MAX) : "−" + (FM_MIN - all), all <= 0 ? "未入力" : ok ? "適正基準内" : over ? "世帯 多い" : "世帯 足りない")
             + (all > 0 && !ok ? '<div class="fm-act"><span>' + (over ? "要引き継ぎ" : "要引き継ぎを受ける") + '</span></div>' : "");
     };
     // 割合の項目：parts=[[値,色],…]。基準の件数は切り上げ、達成率は切り捨て（届いていないのに100%と出さない）
@@ -857,8 +858,8 @@ function renderFasMeter() {
         var plot = '<div class="tr" style="width:' + frac + '%"></div><div class="fill" style="width:' + (all > 0 ? Math.min(100, Math.max(0, v) / end * 100) : 0) + '%">' + parts.map(function(x) {
             return x[0] > 0 ? '<i style="flex:' + x[0] + ';background:' + x[1] + '"></i>' : ""; }).join("") + '</div>'
             + '<div class="goal" style="left:' + pos + '%"></div>';
-        var cap = '<span class="g" style="left:' + pos + '%;transform:translateX(' + (pos < 47 ? "-6px" : "calc(-100% + 6px)") + ')">基準 ' + rate + '%' + (all > 0 ? '（' + goal + unit + '）' : "") + '</span>';
-        if (all <= 0) { plot = ""; cap = '<span class="g" style="left:0;transform:none">基準 ' + rate + '%</span>'; }
+        var cap = '<span class="g" style="left:' + pos + '%;transform:translateX(' + (pos < 47 ? "-6px" : "calc(-100% + 6px)") + ')">目標値 ' + rate + '%' + (all > 0 ? '（' + goal + unit + '）' : "") + '</span>';
+        if (all <= 0) { plot = ""; cap = '<span class="g" style="left:0;transform:none">目標値 ' + rate + '%</span>'; }
         return row(name, v + unit + (all > 0 ? "（" + Math.floor(v / all * 100) + "%）" : ""), plot, cap, ok ? "ok" : "",
             all > 0 ? ach + "<small>%</small>" : "–", all <= 0 ? "" : ok ? "✓ 達成" : "あと" + (goal - v) + unit);
     };
@@ -875,7 +876,7 @@ function renderFasMeter() {
     document.getElementById("fasMeter").innerHTML =
         '<div class="fm-kpis">' + kpi("担当世帯", all, "世帯") + kpi("担当人数", ppl, "人")
         + kpi("1世帯あたり平均", all > 0 && ppl > 0 ? (ppl / all).toFixed(1) : "–", "人") + '</div>'
-        + '<div class="fm-sum">適正基準クリア <b>' + n + '／' + cleared.length + '</b><span class="dots">'
+        + '<div class="fm-sum">達成した項目 <b>' + n + '／' + cleared.length + '</b><span class="dots">'
         + cleared.map(function(c, i) { return '<i class="' + (i < n ? "ok" : "") + '"></i>'; }).join("") + '</span></div>'
         + '<div class="fm-rows" style="grid-template-rows:repeat(' + last + ',auto)">' + rows + '</div>'
         + '<div class="fm-leg"><span><i style="background:#169c88"></i>ラーニングボックス<b>' + (l1 + l2) + '</b>件<em>（第1期 ' + l1 + '＋第2期 ' + l2 + '）</em></span>'
