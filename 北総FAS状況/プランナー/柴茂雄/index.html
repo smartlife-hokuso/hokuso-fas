@@ -156,7 +156,7 @@ body {
 .sub-tab.active { background: #4a7cc9; color: #fff; border-color: #4a7cc9; }
 .sub-sec { display: none; }
 .sub-sec.active { display: block; }
-/* 担当世帯メーター（FAS状況の切り替えボタンの下。全体 → AO生 → 専門聴講生 → DX会員、最後にラーニングボックス。同じ目盛り） */
+/* 担当世帯メーター（FAS状況の切り替えボタンの下。全体 → AO生 → 専門聴講生 → DX会員、最後にシートボックス） */
 .fas-meter { border: 1px solid rgba(74, 124, 201, 0.16); border-radius: 16px; padding: 16px 18px 18px; margin-bottom: 16px; background: linear-gradient(180deg, #fbfcff 0%, #fff 60%); box-shadow: 0 2px 12px rgba(74, 100, 160, 0.07); }
 .fm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); }
 .fm-kpi { padding: 0 14px; border-left: 1px solid #e4e9f4; min-width: 0; }
@@ -171,7 +171,12 @@ body {
 .fm-l { font-size: 13px; font-weight: 700; color: #4a5070; white-space: nowrap; }
 .fm-l small { font-size: 10px; font-weight: 500; color: #6a7090; margin-right: 3px; }
 .fm-sep { grid-column: 1 / -1; border-top: 1px dashed #d5dcea; }
-.fm-l.two { line-height: 1.25; }
+.fm-p .sb { left: 0; right: 0; display: flex; gap: 2px; border-radius: 9px; overflow: hidden; background: #edf1f9; }
+.fm-p .sb i { height: 100%; }
+.fm-leg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 12px; color: #4a5070; }
+.fm-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+.fm-leg b { font-size: 14px; margin: 0 1px 0 4px; }
+.fm-leg em { font-style: normal; font-size: 11px; color: #6a7090; }
 .fm-p { position: relative; height: 18px; }
 .fm-p div { position: absolute; top: 0; height: 100%; }
 .fm-p .tr { left: 0; background: #edf1f9; border-radius: 9px; }
@@ -783,15 +788,17 @@ function renderRecruit() {
     document.getElementById("grid-recruit").innerHTML = h;
 }
 
-// 担当世帯メーター：全体 → うちAO生 → うち専門聴講生 → うちDX会員 → ラーニングボックス を同じ目盛りで出す。100〜200世帯が適正基準（200超は超えた分、100未満は棒が赤）
+// 担当世帯メーター：全体 → うちAO生 → うち専門聴講生 → うちDX会員 を同じ目盛りで出し、線の下にシートボックス。100〜200世帯が適正基準（200超は超えた分、100未満は棒が赤）
 //  全体＝累計の「担当軒数」、AO生＝一般＋専門、DX＝うちDX会員（他DLPのDX担当軒数は含まない）。各段の薄い下地＝1つ上の段の長さ
-//  ラーニングボックス＝AO生のシートボックス受注（第1期＋第2期）。DX会員だけの件数はシートに無いので「うち」にはしない
+//  シートボックス＝全体の受注（毎日の帳票から自動）。ラーニングボックス（第1期＋第2期）とアカデミアを色分け。単位が件なので目盛りは別（右端20件、超えたら合計）
 var FM_MIN = 100, FM_MAX = 200;
 function renderFasMeter() {
     var item = function(n) { return FAS_SEG.filter(function(it) { return it.common === n; })[0]; };
     var sum = function(n) { return segVal(item(n), "AO生", false) + segVal(item(n), "AO生以外", false); };
     var all = sum("担当軒数"), ppl = sum("担当人数"), ao = segVal(item("担当軒数"), "AO生", false),
-        sen = sv("内専門聴講生軒数"), dx = sv("内DX会員軒数"), lb = sbSumSide("受注", "AO生", false);
+        sen = sv("内専門聴講生軒数"), dx = sv("内DX会員軒数"), 
+        l1 = sv("第1期シートボックス受注"), l2 = sv("第2期シートボックス受注"), ac = sv("アカデミアボックス受注"),
+        hasAc = sheetData["アカデミアボックス受注"] !== undefined;
     var scale = Math.max(FM_MAX + 50, all);  // 右端の世帯数
     var w = function(v) { return (Math.max(0, v) / scale * 100) + "%"; };
     var over = all > FM_MAX, low = all < FM_MIN;
@@ -805,6 +812,8 @@ function renderFasMeter() {
     };
     var pct = function(v, of, name) { return of > 0 ? name + "の" + Math.round(v / of * 100) + "%" : ""; };
     var track = function(v) { return '<div class="tr" style="width:' + w(v) + '"></div>'; };
+    var sbScale = Math.max(20, l1 + l2 + ac);
+    var sbPart = function(v, color) { return v > 0 ? '<i style="width:' + (v / sbScale * 100) + '%;background:' + color + '"></i>' : ""; };
     document.getElementById("fasMeter").innerHTML =
         '<div class="fm-kpis">' + kpi("担当世帯", all, "世帯") + kpi("担当人数", ppl, "人")
         + kpi("1世帯あたり平均", all > 0 && ppl > 0 ? (ppl / all).toFixed(1) : "–", "人") + '</div>'
@@ -818,7 +827,9 @@ function renderFasMeter() {
         + row("<small>うち</small>専門聴講生", track(ao) + bar(sen, "#5a66c0"), sen, pct(sen, ao, "AO生"))
         + row("<small>うち</small>DX会員", track(sen) + bar(dx, "#8a5fb5"), dx, pct(dx, sen, "専門"))
         + '<div class="fm-sep"></div>'
-        + row("ラーニング<br>ボックス", bar(lb, "#2f9a8c"), lb, "AO生の受注", "件").replace('class="fm-l">ラ', 'class="fm-l two">ラ')
+        + row("シートボックス", '<div class="sb">' + sbPart(l1 + l2, "#169c88") + sbPart(ac, "#e08a2e") + '</div>', l1 + l2 + ac, "受注の合計", "件")
+        + '<div class="fm-leg"><span><i style="background:#169c88"></i>ラーニングボックス<b>' + (l1 + l2) + '</b>件<em>（第1期 ' + l1 + '＋第2期 ' + l2 + '）</em></span>'
+        + '<span><i style="background:#e08a2e"></i>アカデミア' + (hasAc ? '<b>' + ac + '</b>件' : '<em>（反映待ち）</em>') + '</span></div>'
         + '</div>';
 }
 
