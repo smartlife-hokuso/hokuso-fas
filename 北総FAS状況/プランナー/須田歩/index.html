@@ -814,11 +814,11 @@ function renderRecruit() {
 }
 
 // 適正基準メーター：どの項目も「基準にどれだけ届いているか」を見せる（2026-12-29 ユーザー指定の基準）
-//  担当世帯 100〜200／AO生＝全体の70%／専門聴講生＝30%／DX会員＝20%／シートボックス＝80%。全体＝担当世帯（累計の担当軒数）
+//  担当世帯 100〜200／AO生＝全体の70%／専門聴講生＝30%／DX会員＝20%／シートボックス＝70%。全体＝担当世帯（累計の担当軒数）
 //  全段が同じ世帯の目盛り。いちばん上の担当世帯の棒の終わり＝下の段の100%（ユーザー指定）で、基準70%の線はその7割の位置。右の数字は達成率
 //  目盛りの右端：100世帯未満の人は120（棒が短くなりすぎないように）、200までは200、超えたらその世帯数
 //  DX＝うちDX会員（他DLPのDX担当軒数は含まない）。シートボックス＝全体の受注（毎日の帳票から自動）で、ラーニングボックス（第1期＋第2期）＋アカデミア
-var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 80 };
+var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 70 };
 function renderFasMeter() {
     var item = function(n) { return FAS_SEG.filter(function(it) { return it.common === n; })[0]; };
     var sum = function(n) { return segVal(item(n), "AO生", false) + segVal(item(n), "AO生以外", false); };
