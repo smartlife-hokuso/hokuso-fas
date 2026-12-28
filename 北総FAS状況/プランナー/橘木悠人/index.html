@@ -156,7 +156,7 @@ body {
 .sub-tab.active { background: #4a7cc9; color: #fff; border-color: #4a7cc9; }
 .sub-sec { display: none; }
 .sub-sec.active { display: block; }
-/* 適正基準メーター（FAS状況の切り替えボタンの下）。担当世帯は100〜200の帯、ほかは「基準＝達成率100%」の線を縦にそろえる */
+/* 適正基準メーター（FAS状況の切り替えボタンの下）。担当世帯は100〜200の帯、ほかは右端＝担当世帯数の目盛りに基準の線 */
 .fas-meter { border: 1px solid rgba(74, 124, 201, 0.16); border-radius: 16px; padding: 16px 18px 18px; margin-bottom: 16px; background: linear-gradient(180deg, #fbfcff 0%, #fff 60%); box-shadow: 0 2px 12px rgba(74, 100, 160, 0.07); }
 .fm-kpis { display: grid; grid-template-columns: repeat(3, 1fr); }
 .fm-kpi { padding: 0 14px; border-left: 1px solid #e4e9f4; min-width: 0; }
@@ -173,6 +173,8 @@ body {
 .fm-l { font-size: 14px; line-height: 1.35; font-weight: 700; color: #3a4060; white-space: nowrap; }
 .fm-l small { display: block; font-size: 11px; font-weight: 500; color: #6a7090; }
 .fm-p { position: relative; height: 16px; border-radius: 8px; background: #edf1f9; }
+.fm-p.rate { background: none; }
+.fm-p .tr { position: absolute; left: 0; top: 0; height: 100%; border-radius: 8px; background: #e6ecf7; }
 .fm-p .fill { position: absolute; left: 0; top: 0; height: 100%; display: flex; gap: 2px; border-radius: 8px; overflow: hidden; }
 .fm-p .fill i { height: 100%; }
 .fm-p .bs { position: absolute; top: -5px; height: 26px; background: rgba(110, 190, 150, 0.26); border-radius: 6px; }
@@ -180,7 +182,9 @@ body {
 .fm-c { position: relative; height: 16px; margin-top: 7px; font-size: 11px; line-height: 16px; color: #6a7090; white-space: nowrap; }
 .fm-c span { position: absolute; }
 .fm-c .g { transform: translateX(-50%); color: #2c7354; font-weight: 700; }
-.fm-c .ge { right: 0; color: #2c7354; font-weight: 700; }
+.fm-hd { position: relative; height: 16px; margin-bottom: -6px; font-size: 11px; line-height: 16px; color: #6a7090; white-space: nowrap; }
+.fm-hd span { position: absolute; }
+.fm-hd.r { text-align: right; }
 .fm-c b { color: #3a4060; font-size: 12px; }
 .fm-v { text-align: right; line-height: 1.25; white-space: nowrap; font-size: 11px; color: #6a7090; }
 .fm-v b { display: block; font-size: 22px; line-height: 1.2; color: #3a4060; }
@@ -188,7 +192,7 @@ body {
 .fm-v.ok b, .fm-v.ok { color: #22694a; }
 .fm-v.bad { color: #b3404a; font-weight: 700; }
 .fm-v.bad b { color: #b3404a; }
-.fm-sep { grid-column: 1 / -1; border-top: 1px dashed #d5dcea; padding-top: 8px; margin-bottom: -12px; text-align: right; font-size: 11px; line-height: 1.2; color: #6a7090; }
+.fm-sep { grid-column: 1 / -1; border-top: 1px dashed #d5dcea; margin-bottom: -4px; }
 .fm-leg { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 12px; font-size: 12px; color: #4a5070; }
 .fm-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
 .fm-leg b { font-size: 14px; margin: 0 1px 0 4px; }
@@ -201,7 +205,7 @@ body {
     .fm-rows { grid-template-columns: 82px 1fr 62px; gap: 14px 8px; }
     .fm-l { font-size: 12px; }
     .fm-l small { font-size: 10px; }
-    .fm-c { font-size: 10px; }
+    .fm-c, .fm-hd { font-size: 10px; }
     .fm-v { font-size: 10px; }
     .fm-v b { font-size: 19px; }
 }
@@ -800,9 +804,10 @@ function renderRecruit() {
 
 // 適正基準メーター：どの項目も「基準にどれだけ届いているか」を見せる（2026-12-29 ユーザー指定の基準）
 //  担当世帯 100〜200／AO生＝全体の70%／専門聴講生＝30%／DX会員＝20%／シートボックス＝80%。全体＝担当世帯（累計の担当軒数）
-//  担当世帯以外の棒は達成率（基準＝100%の線を全項目で同じ位置に）。右端は120%で、超えた分は数字で見る
+//  全段が同じ世帯の目盛り。いちばん上の担当世帯の棒の終わり＝下の段の100%（ユーザー指定）で、基準70%の線はその7割の位置。右の数字は達成率
+//  目盛りの右端：100世帯未満の人は120（棒が短くなりすぎないように）、200までは200、超えたらその世帯数
 //  DX＝うちDX会員（他DLPのDX担当軒数は含まない）。シートボックス＝全体の受注（毎日の帳票から自動）で、ラーニングボックス（第1期＋第2期）＋アカデミア
-var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 80 }, FM_END = 120;
+var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 80 };
 function renderFasMeter() {
     var item = function(n) { return FAS_SEG.filter(function(it) { return it.common === n; })[0]; };
     var sum = function(n) { return segVal(item(n), "AO生", false) + segVal(item(n), "AO生以外", false); };
@@ -810,21 +815,22 @@ function renderFasMeter() {
         sen = sv("内専門聴講生軒数"), dx = sv("内DX会員軒数"),
         l1 = sv("第1期シートボックス受注"), l2 = sv("第2期シートボックス受注"), ac = sv("アカデミアボックス受注"),
         hasAc = sheetData["アカデミアボックス受注"] !== undefined;
+    var end = all < FM_MIN ? FM_MIN * 1.2 : Math.max(FM_MAX, all), frac = Math.max(0, all) / end * 100;  // frac＝担当世帯の棒の長さ(%)
     var cleared = [];
     var kpi = function(name, v, unit) { return '<div class="fm-kpi"><span>' + name + '</span><b>' + v + '<small>' + unit + '</small></b></div>'; };
     var row = function(name, note, plot, cap, cls, big, sub) {
-        return '<div class="fm-l">' + name + '<small>' + note + '</small></div><div><div class="fm-p">' + plot + '</div><div class="fm-c">' + cap + '</div></div>'
+        return '<div class="fm-l">' + name + '<small>' + note + '</small></div><div><div class="fm-p' + (name === "担当世帯" ? "" : " rate") + '">' + plot + '</div><div class="fm-c">' + cap + '</div></div>'
             + '<div class="fm-v ' + cls + '"><b>' + big + '</b>' + sub + '</div>';
     };
     // 担当世帯：100〜200の帯に入っているか
     var allRow = function() {
-        var end = Math.max(FM_MAX + 50, all), w = function(v) { return Math.max(0, v) / end * 100 + "%"; };
+        var w = function(v) { return Math.min(100, Math.max(0, v) / end * 100) + "%"; };
         var over = all > FM_MAX, low = all < FM_MIN, ok = !over && !low;
         cleared.push(ok);
-        var plot = '<div class="bs" style="left:' + w(FM_MIN) + ';width:' + w(FM_MAX - FM_MIN) + '"></div><div class="fill" style="width:' + w(all) + '">'
+        var plot = '<div class="bs" style="left:' + w(FM_MIN) + ';right:' + (100 - Math.min(100, FM_MAX / end * 100)) + '%"></div><div class="fill" style="width:' + w(all) + '">'
             + '<i style="flex:' + Math.min(all, FM_MAX) + ';background:' + (low ? "#e58a90" : "#86aae4") + '"></i>'
             + (over ? '<i style="flex:' + (all - FM_MAX) + ';background:#e58a90"></i>' : "") + '</div>';
-        var cap = '<span class="g" style="left:' + w(FM_MIN) + '">' + FM_MIN + '</span><span class="g" style="left:' + w(FM_MAX) + '">' + FM_MAX + '</span>';
+        var cap = '<span class="g" style="left:' + w(FM_MIN) + '">' + FM_MIN + '</span>' + (low ? "" : '<span class="g" style="left:' + w(FM_MAX) + (FM_MAX / end > 0.97 ? ';transform:translateX(-100%)' : "") + '">' + FM_MAX + '</span>');
         return row("担当世帯", "基準 " + FM_MIN + "〜" + FM_MAX + "世帯", plot, cap, all <= 0 ? "" : ok ? "ok" : "bad",
             all <= 0 ? "–" : ok ? "✓" : over ? "+" + (all - FM_MAX) : "−" + (FM_MIN - all), all <= 0 ? "未入力" : ok ? "基準内" : over ? "世帯 多い" : "世帯 足りない");
     };
@@ -833,14 +839,17 @@ function renderFasMeter() {
         var v = parts.reduce(function(a, x) { return a + x[0]; }, 0), goal = Math.ceil(all * rate / 100), ok = all > 0 && v >= goal;
         cleared.push(ok);
         var ach = all > 0 ? Math.max(0, Math.floor(v * 10000 / (all * rate))) : 0;
-        var plot = '<div class="fill" style="width:' + Math.min(ach, FM_END) / FM_END * 100 + '%">' + parts.map(function(x) {
+        var pos = rate * frac / 100;  // 基準の線の位置
+        var plot = '<div class="tr" style="width:' + frac + '%"></div><div class="fill" style="width:' + (all > 0 ? Math.min(100, Math.max(0, v) / end * 100) : 0) + '%">' + parts.map(function(x) {
             return x[0] > 0 ? '<i style="flex:' + x[0] + ';background:' + x[1] + '"></i>' : ""; }).join("") + '</div>'
-            + '<div class="goal" style="left:' + 100 / FM_END * 100 + '%"></div>';
-        var cap = '<span style="left:0"><b>' + v + '</b>' + unit + '</span>' + (all > 0 ? '<span class="ge">基準 ' + goal + unit + '</span>' : "");
-        return row(name, "基準 " + rate + "%／今 " + (all > 0 ? Math.floor(v / all * 100) + "%" : "–"), plot, cap, ok ? "ok" : "",
+            + '<div class="goal" style="left:' + pos + '%"></div>';
+        var cap = '<span class="g" style="left:' + pos + '%;transform:translateX(' + (pos < 47 ? "-6px" : "calc(-100% + 6px)") + ')">基準 ' + rate + '%' + (all > 0 ? '（' + goal + unit + '）' : "") + '</span>';
+        if (all <= 0) { plot = ""; cap = '<span class="g" style="left:0;transform:none">基準 ' + rate + '%</span>'; }
+        return row(name, v + unit + (all > 0 ? "（" + Math.floor(v / all * 100) + "%）" : ""), plot, cap, ok ? "ok" : "",
             all > 0 ? ach + "<small>%</small>" : "–", all <= 0 ? "" : ok ? "✓ 達成" : "あと" + (goal - v) + unit);
     };
-    var rows = allRow() + '<div class="fm-sep">達成率</div>'
+    var rows = allRow() + '<div class="fm-sep"></div><div class="fm-hd"></div><div class="fm-hd"><span style="left:0">0</span>' + (frac > 90 ? '<span style="left:' + frac / 2 + '%;transform:translateX(-50%)">50%</span>' : "")
+        + (all > 0 ? '<span style="left:' + frac + '%;transform:translateX(' + (frac > 47 ? "-100%" : frac > 12 ? "-50%" : "0") + ')">担当 ' + all + '世帯</span>' : "") + '</div><div class="fm-hd r">達成率</div>'
         + rateRow("AO生", FM_RATE.ao, [[ao, "#4a7cc9"]], "世帯")
         + rateRow("専門聴講生", FM_RATE.sen, [[sen, "#5a66c0"]], "世帯")
         + rateRow("DX会員", FM_RATE.dx, [[dx, "#8a5fb5"]], "世帯")
