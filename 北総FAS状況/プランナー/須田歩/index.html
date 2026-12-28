@@ -192,6 +192,8 @@ body {
 .fm-v.ok b, .fm-v.ok { color: #22694a; }
 .fm-v.bad { color: #b3404a; font-weight: 700; }
 .fm-v.bad b { color: #b3404a; }
+.fm-act { grid-column: 1 / -1; margin-top: -8px; text-align: right; }
+.fm-act span { display: inline-block; padding: 3px 14px; border-radius: 14px; background: #c8434e; color: #fff; font-size: 13px; font-weight: 700; }
 .fm-sep { grid-column: 1 / -1; border-top: 1px dashed #d5dcea; margin-bottom: -4px; }
 .fm-leg { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 12px; font-size: 12px; color: #4a5070; }
 .fm-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
@@ -832,7 +834,8 @@ function renderFasMeter() {
             + (over ? '<i style="flex:' + (all - FM_MAX) + ';background:#e58a90"></i>' : "") + '</div>';
         var cap = '<span class="g" style="left:' + w(FM_MIN) + '">' + FM_MIN + '</span>' + (low ? "" : '<span class="g" style="left:' + w(FM_MAX) + (FM_MAX / end > 0.97 ? ';transform:translateX(-100%)' : "") + '">' + FM_MAX + '</span>');
         return row("担当世帯", "基準 " + FM_MIN + "〜" + FM_MAX + "世帯", plot, cap, all <= 0 ? "" : ok ? "ok" : "bad",
-            all <= 0 ? "–" : ok ? "✓" : over ? "+" + (all - FM_MAX) : "−" + (FM_MIN - all), all <= 0 ? "未入力" : ok ? "基準内" : over ? "世帯 多い" : "世帯 足りない");
+            all <= 0 ? "–" : ok ? "✓" : over ? "+" + (all - FM_MAX) : "−" + (FM_MIN - all), all <= 0 ? "未入力" : ok ? "基準内" : over ? "世帯 多い" : "世帯 足りない")
+            + (all > 0 && !ok ? '<div class="fm-act"><span>' + (over ? "要引き継ぎ" : "要引き継ぎを受ける") + '</span></div>' : "");
     };
     // 割合の項目：parts=[[値,色],…]。基準の件数は切り上げ、達成率は切り捨て（届いていないのに100%と出さない）
     var rateRow = function(name, rate, parts, unit) {
