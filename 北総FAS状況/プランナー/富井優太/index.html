@@ -170,6 +170,7 @@ body {
 .fm-sum .dots i { flex: 1; height: 8px; border-radius: 4px; background: #d5dcea; }
 .fm-sum .dots i.ok { background: #3fa678; }
 .fm-rows { position: relative; display: grid; grid-template-columns: 112px 1fr 84px; gap: 14px 14px; align-items: center; margin-top: 16px; }
+.fm-rows.plain { margin-top: 4px; }
 .fm-l { font-size: 14px; line-height: 1.35; font-weight: 700; color: #3a4060; white-space: nowrap; }
 .fm-l small { display: block; font-size: 11px; font-weight: 500; color: #6a7090; }
 .fm-p { position: relative; height: 16px; border-radius: 8px; background: #edf1f9; }
@@ -819,19 +820,26 @@ function renderRecruit() {
 //  目盛りの右端：100世帯未満の人は120（棒が短くなりすぎないように）、200までは200、超えたらその世帯数
 //  DX＝うちDX会員（他DLPのDX担当軒数は含まない）。シートボックス＝全体の受注（毎日の帳票から自動）で、ラーニングボックス（第1期＋第2期）＋アカデミア
 //  言葉（ユーザー指定）：「適正基準」は担当世帯だけ。ほかの項目は「目標値」
+//  切り替えごとに100%が変わる（ユーザー指定）：累計＝担当世帯／AO生＝AO生の世帯数／AO生以外＝AO生以外の世帯数（中身はシートボックスだけ）
+//  AO生タブの専門・DXの目標は、累計の目標と合うように AO生の目標で割った割合（30÷70＝43%、20÷70＝29%）。シートボックスはどのタブも70%
 var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 70 };
-function renderFasMeter() {
+function renderFasMeter(view) {
+    var act = document.querySelector(".sub-tab.active");
+    view = view || (act ? act.dataset.sub : "total");
+    var isTotal = view === "total", side = view === "ao" ? "AO生" : "AO生以外";
     var item = function(n) { return FAS_SEG.filter(function(it) { return it.common === n; })[0]; };
     var sum = function(n) { return segVal(item(n), "AO生", false) + segVal(item(n), "AO生以外", false); };
+    if (!isTotal) sum = function(n) { return segVal(item(n), side, false); };
     var all = sum("担当軒数"), ppl = sum("担当人数"), ao = segVal(item("担当軒数"), "AO生", false),
         sen = sv("内専門聴講生軒数"), dx = sv("内DX会員軒数"),
         l1 = sv("第1期シートボックス受注"), l2 = sv("第2期シートボックス受注"), ac = sv("アカデミアボックス受注"),
         hasAc = sheetData["アカデミアボックス受注"] !== undefined;
-    var end = all < FM_MIN ? FM_MIN * 1.2 : Math.max(FM_MAX, all), frac = Math.max(0, all) / end * 100;  // frac＝担当世帯の棒の長さ(%)
+    if (!isTotal) { l1 = sbSide("第1期シートボックス受注", side, false); l2 = sbSide("第2期シートボックス受注", side, false); ac = 0; }  // アカデミアはAO生の区別が無いので累計だけ
+    var end = !isTotal ? Math.max(1, all) : all < FM_MIN ? FM_MIN * 1.2 : Math.max(FM_MAX, all), frac = Math.max(0, all) / end * 100;  // frac＝担当世帯の棒の長さ(%)
     var cleared = [];
     var kpi = function(name, v, unit) { return '<div class="fm-kpi"><span>' + name + '</span><b>' + v + '<small>' + unit + '</small></b></div>'; };
     var row = function(name, note, plot, cap, cls, big, sub) {
-        return '<div class="fm-l">' + name + '<small>' + note + '</small></div><div><div class="fm-p' + (name === "担当世帯" ? " top" : " rate") + '">' + plot + '</div><div class="fm-c">' + cap + '</div></div>'
+        return '<div class="fm-l">' + name + '<small>' + note + '</small></div><div><div class="fm-p' + (cls.indexOf("head") >= 0 ? " top" : " rate") + '">' + plot + '</div><div class="fm-c">' + cap + '</div></div>'
             + '<div class="fm-v ' + cls + '"><b>' + big + '</b>' + sub + '</div>';
     };
     // 担当世帯：100〜200の帯に入っているか
@@ -845,42 +853,51 @@ function renderFasMeter() {
         plot += '<span class="bl" style="' + (low ? "right:0" : "left:" + w(FM_MIN)) + '">適正基準 ' + FM_MIN + '〜' + FM_MAX + '世帯</span>'
             + '<span class="now" style="left:' + (frac > 40 ? "10px" : "calc(" + frac + "% + 8px)") + '">' + (all > 0 ? all + "世帯" : "") + '</span>';
         var cap = '<span class="g" style="left:' + w(FM_MIN) + '">' + FM_MIN + '</span>' + (low ? "" : '<span class="g" style="left:' + w(FM_MAX) + (FM_MAX / end > 0.97 ? ';transform:translateX(-100%)' : "") + '">' + FM_MAX + '</span>');
-        return row("担当世帯", "全体", plot, cap, all <= 0 ? "" : ok ? "ok" : "bad",
+        return row("担当世帯", "全体", plot, cap, "head " + (all <= 0 ? "" : ok ? "ok" : "bad"),
             all <= 0 ? "–" : ok ? "✓" : over ? "+" + (all - FM_MAX) : "−" + (FM_MIN - all), all <= 0 ? "未入力" : ok ? "適正基準内" : over ? "世帯 多い" : "世帯 足りない")
             + (all > 0 && !ok ? '<div class="fm-act"><span>' + (over ? "要引き継ぎ" : "要引き継ぎを受ける") + '</span></div>' : "");
     };
-    // 割合の項目：parts=[[値,色],…]。基準の件数は切り上げ、達成率は切り捨て（届いていないのに100%と出さない）
+    // AO生／AO生以外タブのいちばん上：そのタブの世帯数＝100%。右に全体（担当世帯）の何%か
+    var sideRow = function() {
+        var tot = segVal(item("担当軒数"), "AO生", false) + segVal(item("担当軒数"), "AO生以外", false);
+        var plot = '<div class="fill" style="width:' + frac + '%"><i style="flex:1;background:' + (view === "ao" ? "#8db0ea" : "#a9b6cf") + '"></i></div>'
+            + '<span class="now" style="left:10px">' + all + '世帯</span>';
+        return row(side, "このタブの全体", plot, "", "head", tot > 0 ? Math.round(all / tot * 100) + "<small>%</small>" : "–", tot > 0 ? "担当" + tot + "世帯中" : "未入力");
+    };
+    // 割合の項目：rate=[分子,分母]（例 70%＝[70,100]）、parts=[[値,色],…]。基準の件数は切り上げ、達成率は切り捨て（届いていないのに100%と出さない）
     var rateRow = function(name, rate, parts, unit) {
-        var v = parts.reduce(function(a, x) { return a + x[0]; }, 0), goal = Math.ceil(all * rate / 100), ok = all > 0 && v >= goal;
+        var v = parts.reduce(function(a, x) { return a + x[0]; }, 0), goal = Math.ceil(all * rate[0] / rate[1]), pctTxt = Math.round(rate[0] / rate[1] * 100), ok = all > 0 && v >= goal;
         cleared.push(ok);
-        var ach = all > 0 ? Math.max(0, Math.floor(v * 10000 / (all * rate))) : 0;
-        var pos = rate * frac / 100;  // 基準の線の位置
+        var ach = all > 0 ? Math.max(0, Math.floor(v * 100 * rate[1] / (all * rate[0]))) : 0;
+        var pos = rate[0] / rate[1] * frac;  // 基準の線の位置
         var plot = '<div class="tr" style="width:' + frac + '%"></div><div class="fill" style="width:' + (all > 0 ? Math.min(100, Math.max(0, v) / end * 100) : 0) + '%">' + parts.map(function(x) {
             return x[0] > 0 ? '<i style="flex:' + x[0] + ';background:' + x[1] + '"></i>' : ""; }).join("") + '</div>'
             + '<div class="goal" style="left:' + pos + '%"></div>';
-        var cap = '<span class="g" style="left:' + pos + '%;transform:translateX(' + (pos < 47 ? "-6px" : "calc(-100% + 6px)") + ')">目標値 ' + rate + '%' + (all > 0 ? '（' + goal + unit + '）' : "") + '</span>';
-        if (all <= 0) { plot = ""; cap = '<span class="g" style="left:0;transform:none">目標値 ' + rate + '%</span>'; }
+        var cap = '<span class="g" style="left:' + pos + '%;transform:translateX(' + (pos < 47 ? "-6px" : "calc(-100% + 6px)") + ')">目標値 ' + pctTxt + '%' + (all > 0 ? '（' + goal + unit + '）' : "") + '</span>';
+        if (all <= 0) { plot = ""; cap = '<span class="g" style="left:0;transform:none">目標値 ' + pctTxt + '%</span>'; }
         return row(name, v + unit + (all > 0 ? "（" + Math.floor(v / all * 100) + "%）" : ""), plot, cap, ok ? "ok" : "",
             all > 0 ? ach + "<small>%</small>" : "–", all <= 0 ? "" : ok ? "✓ 達成" : "あと" + (goal - v) + unit);
     };
-    var rows = allRow() + '<div class="fm-sep"></div><div class="fm-hd"></div><div class="fm-hd"><span style="left:0">0</span>' + (all > 0 ? '<span style="left:' + frac + '%;transform:translateX(' + (frac > 47 ? "-100%" : frac > 12 ? "-50%" : "0") + ')">100%＝' + all + '世帯</span>' : "") + '</div><div class="fm-hd r">達成率</div>'
-        + rateRow("AO生", FM_RATE.ao, [[ao, "#4a7cc9"]], "世帯")
-        + rateRow("専門聴講生", FM_RATE.sen, [[sen, "#5a66c0"]], "世帯")
-        + rateRow("DX会員", FM_RATE.dx, [[dx, "#8a5fb5"]], "世帯")
-        + rateRow("シートボックス", FM_RATE.sb, [[l1 + l2, "#169c88"], [ac, "#e08a2e"]], "件");
+    var list = isTotal
+        ? [["AO生", [FM_RATE.ao, 100], [[ao, "#4a7cc9"]], "世帯"], ["専門聴講生", [FM_RATE.sen, 100], [[sen, "#5a66c0"]], "世帯"], ["DX会員", [FM_RATE.dx, 100], [[dx, "#8a5fb5"]], "世帯"]]
+        : view === "ao" ? [["専門聴講生", [FM_RATE.sen, FM_RATE.ao], [[sen, "#5a66c0"]], "世帯"], ["DX会員", [FM_RATE.dx, FM_RATE.ao], [[dx, "#8a5fb5"]], "世帯"]] : [];
+    list.push(["シートボックス", [FM_RATE.sb, 100], [[l1 + l2, "#169c88"], [ac, "#e08a2e"]], "件"]);
+    var rows = (isTotal ? allRow() : sideRow()) + '<div class="fm-sep"></div><div class="fm-hd"></div><div class="fm-hd"><span style="left:0">0</span>' + (all > 0 ? '<span style="left:' + frac + '%;transform:translateX(' + (frac > 47 ? "-100%" : frac > 12 ? "-50%" : "0") + ')">100%＝' + all + '世帯</span>' : "") + '</div><div class="fm-hd r">達成率</div>'
+        + list.map(function(x) { return rateRow(x[0], x[1], x[2], x[3]); }).join("");
     // 罫線：各項目の基準の位置から担当世帯の棒まで伸ばす点線（緑）と、担当世帯の棒の終わり＝100%（灰）。行の番号で縦の範囲を決める
-    var first = all > 0 && !cleared[0] ? 5 : 4, last = first + 3;  // AO生の行（札があると1行ずれる）
+    var first = isTotal && all > 0 && !cleared[0] ? 5 : 4, last = first + list.length - 1;  // 最初の項目の行（札があると1行ずれる）
     var gl = function(pos, toRow, cls) { return '<div class="fm-gl' + cls + '" style="grid-row:1/' + (toRow + 1) + '"><i style="left:' + pos + '%"></i></div>'; };
-    if (all > 0) rows += [FM_RATE.ao, FM_RATE.sen, FM_RATE.dx, FM_RATE.sb].map(function(r, i) { return gl(r * frac / 100, first + i, ""); }).join("") + gl(frac, last, " end");
+    if (all > 0) rows += list.map(function(x, i) { return gl(x[1][0] / x[1][1] * frac, first + i, ""); }).join("") + gl(frac, last, " end");
     var n = cleared.filter(Boolean).length;
     document.getElementById("fasMeter").innerHTML =
-        '<div class="fm-kpis">' + kpi("担当世帯", all, "世帯") + kpi("担当人数", ppl, "人")
+        '<div class="fm-kpis">' + kpi(isTotal ? "担当世帯" : side + "の世帯", all, "世帯") + kpi(isTotal ? "担当人数" : side + "の人数", ppl, "人")
         + kpi("1世帯あたり平均", all > 0 && ppl > 0 ? (ppl / all).toFixed(1) : "–", "人") + '</div>'
-        + '<div class="fm-sum">達成した項目 <b>' + n + '／' + cleared.length + '</b><span class="dots">'
-        + cleared.map(function(c, i) { return '<i class="' + (i < n ? "ok" : "") + '"></i>'; }).join("") + '</span></div>'
-        + '<div class="fm-rows" style="grid-template-rows:repeat(' + last + ',auto)">' + rows + '</div>'
+        + (cleared.length < 2 ? "" : '<div class="fm-sum">達成した項目 <b>' + n + '／' + cleared.length + '</b><span class="dots">'
+        + cleared.map(function(c, i) { return '<i class="' + (i < n ? "ok" : "") + '"></i>'; }).join("") + '</span></div>')
+        + '<div class="fm-rows' + (isTotal ? "" : " plain") + '" style="grid-template-rows:repeat(' + last + ',auto)">' + rows + '</div>'
         + '<div class="fm-leg"><span><i style="background:#169c88"></i>ラーニングボックス<b>' + (l1 + l2) + '</b>件<em>（第1期 ' + l1 + '＋第2期 ' + l2 + '）</em></span>'
-        + '<span><i style="background:#e08a2e"></i>アカデミア' + (hasAc ? '<b>' + ac + '</b>件' : '<em>（反映待ち）</em>') + '</span></div>';
+        + (isTotal ? '<span><i style="background:#e08a2e"></i>アカデミア' + (hasAc ? '<b>' + ac + '</b>件' : '<em>（反映待ち）</em>') + '</span>'
+            : '<span><em>' + (view === "ao" ? "AO生の件数は入力した数字です（自動更新なし）" : "全体の受注−AO生の受注") + '／アカデミアは累計に表示</em></span>') + '</div>';
 }
 
 function renderAll() {
@@ -996,6 +1013,7 @@ async function init() {
             document.querySelectorAll(".sub-sec").forEach(function(x) { x.classList.remove("active"); });
             btn.classList.add("active");
             document.getElementById("sub-" + btn.dataset.sub).classList.add("active");
+            renderFasMeter();
         });
     });
 
