@@ -594,7 +594,7 @@ var categories = {
 //  legacy … 従来の全体の行がある項目（保存時に 全体＝AO生＋AO生以外 も書く）
 //  aoOnly … AO生タブだけの内訳（保存キーは従来の項目名）
 var FAS_INFLUENCE = ["小学校教員","中高教員","大学教員","専門学校経営者","医療機関管理者","企業経営者",
-    "個人事業主","地域役員","福祉施設管理者","商店会等","士業","市議・団体行政管理職","校長候補"];
+    "個人事業主","地域役員","福祉施設管理者","商店会等","士業","市議・団体行政管理職","校長候補","その他"];
 // VC＋EX：全体＝「VC」「CEX」「MEX」（毎日の帳票で自動反映、手入力も可）。AO生は入力、AO生以外＝全体−AO生
 //  AO生以外の入力欄（AO生以外_VC など）はシートに行を持たず、保存時に 全体＝AO生＋入力値 に変える
 var VCEX_ITEMS = ["VC", "CEX", "MEX"];
@@ -655,7 +655,7 @@ function inflInfoRow() {
     var two = sheetData["影響力層_兼任"] !== undefined;  // 人材配置シートとの照合が始まっているか
     var h = '<div class="sg-info">全体は北総地区「人材・現有影響力層状況フォーム」（全リスト）' + (two ? 'と「地域の人材配置シート」を1人ずつ照らし合わせた担当ごとの人数' : 'の担当ごとの人数から自動') + '（1時間ごと'
         + (t ? "・フォーム " + t + " 更新分" : "・まだ反映前") + '）。直すときはフォームを直してください。'
-        + (two ? '両方にいる方は1人として数えます。' : "") + 'AO生の人数は「AO生」から入力、AO生以外＝全体−AO生。校長候補は手入力</div>';
+        + (two ? '両方にいる方は1人として数えます。' : "") + 'AO生の人数は「AO生」から入力、AO生以外＝全体−AO生。校長候補は手入力' + (sheetData["影響力層_その他"] !== undefined ? "。フォームのカテゴリーが空欄・一覧に無い方は「その他」" : "") + '</div>';
     var nc = sv("影響力層_未分類");
     if (nc) h += '<div class="sg-alert">⚠ フォームでカテゴリーが空欄・一覧外の人が' + nc + '人います（数えていません）。フォームのカテゴリーをプルダウンから選んでください</div>';
     return h;
@@ -669,14 +669,14 @@ function inflBoth() {
 }
 // 累計タブ：1人＝1つの丸。兼ねる方はオレンジ、数えないほうのカテゴリーは点線の丸（ユーザー指定のA案）
 function inflLabel(it, other) {
-    var name = it.label, v = sv(it.sb), x = 0, o = 0, notes = "";
+    var name = it.sb.replace("影響力層_", ""), v = sv(it.sb), x = 0, o = 0, notes = "";
     inflBoth().forEach(function(b) {
         if (b.from !== name && b.to !== name) return;
         if (b.from === name) x += b.n; else o += b.n;
         notes += '<small>' + (b.from === name ? b.to : b.from) + 'と兼ねる方 ' + b.n + '人</small>';
     });
     var dot = function(n, c) { return new Array(Math.max(0, n) + 1).join('<i class="in-dot' + c + '"></i>'); };
-    return '<div class="sg-l infl"><span>' + name + other + notes + '</span><span class="ds">' + dot(v - x, "") + dot(Math.min(x, v), " x") + dot(o, " o") + '</span></div>';
+    return '<div class="sg-l infl"><span>' + it.label + other + notes + '</span><span class="ds">' + dot(v - x, "") + dot(Math.min(x, v), " x") + dot(o, " o") + '</span></div>';
 }
 function inflHead() {
     var sum = 0, both = inflBoth().reduce(function(a, b) { return a + b.n; }, 0);
@@ -711,7 +711,7 @@ var FAS_SEG = (function() {
     // 影響力層：フォームから自動の12種は sb と同じ形（全体＝自動、AO生＝入力、AO生以外＝全体−AO生）
     L.push({ sub: "影響力層" }, { inflInfo: true });
     FAS_INFLUENCE.forEach(function(n) {
-        L.push(n === "校長候補" ? { common: "影響力層_" + n, label: n } : { sb: "影響力層_" + n, label: n });
+        L.push(n === "校長候補" ? { common: "影響力層_" + n, label: n } : { sb: "影響力層_" + n, label: n === "その他" ? "その他（上記以外）" : n, need: n === "その他" });  // need＝シートに行ができるまで出さない
     });
     L.push({ sub: "引継・その他" });
     ["引継入","引継出","担当増減（先月比）","総デバイス数"].forEach(function(n) { L.push({ common: n, legacy: true }); });
@@ -782,6 +782,7 @@ function buildGroups(rowFn, showAoOnly, inflTop) {
         if (it.minor) { cur.rows += '<div class="sg-minor">' + it.minor + '</div>'; return; }
         if (it.vcexInfo) { cur.rows += vcexInfoRow(); return; }
         if (it.inflInfo) { cur.rows += (inflTop || "") + inflInfoRow(); return; }
+        if (it.need && sheetData[it.sb] === undefined) return;
         var r = rowFn(it);
         if (r) { cur.rows += r; cur.n++; }
     });
