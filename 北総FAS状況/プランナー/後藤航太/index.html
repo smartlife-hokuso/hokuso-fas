@@ -213,6 +213,14 @@ body {
 .fm-act { position: relative; z-index: 2; grid-column: 1 / -1; margin-top: -8px; text-align: right; }
 .fm-act span { display: inline-block; padding: 3px 14px; border-radius: 14px; background: #c8434e; color: #fff; font-size: 13px; font-weight: 700; }
 .fm-sep { grid-column: 1 / -1; border-top: 1px dashed #d5dcea; margin-bottom: -4px; }
+.fm-dev { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #d5dcea; }
+.fm-dev .fm-l b { display: block; font-size: 28px; line-height: 1.15; }
+.fm-dev .fm-l b small { display: inline; font-size: 12px; margin-left: 2px; }
+.dv { position: relative; height: 16px; border-radius: 8px; background: #e6ecf7; overflow: hidden; }
+.dv i { position: absolute; left: 0; top: 0; height: 100%; border-radius: 8px; }
+.dv i.ov { box-shadow: 0 0 0 2px #fff; }
+.dv-c { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: 6px; font-size: 11px; line-height: 16px; color: #6a7090; }
+.dv-c b { font-size: 13px; color: #3a4060; }
 .fm-leg { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 12px; font-size: 12px; color: #4a5070; }
 .fm-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
 .fm-leg b { font-size: 14px; margin: 0 1px 0 4px; }
@@ -689,6 +697,9 @@ var FAS_SEG = (function() {
     var L = [{ sub: "担当" },
         { common: "担当軒数", legacy: true, aoDerived: ["内一般聴講生軒数","内専門聴講生軒数"] },
         { common: "担当人数", legacy: true, aoDerived: ["内一般聴講生人数","内専門聴講生人数"] },
+        { common: "総デバイス数", legacy: true, inCard: true },  // 累計では上の枠（fasMeter）の一番下に棒で出す。入力は AO生／AO生以外 の行
+        { minor: "引き継ぎ" },
+        { common: "引継入", legacy: true }, { common: "引継出", legacy: true }, { common: "担当増減（先月比）", legacy: true },
         { sub: "AO生の内訳", aoTabOnly: true },
         { aoOnly: "内一般聴講生軒数", label: "一般聴講生（軒数）" },
         { aoOnly: "内一般聴講生人数", label: "一般聴講生（人数）" },
@@ -713,8 +724,6 @@ var FAS_SEG = (function() {
     FAS_INFLUENCE.forEach(function(n) {
         L.push(n === "校長候補" ? { common: "影響力層_" + n, label: n } : { sb: "影響力層_" + n, label: n === "その他" ? "その他（上記以外）" : n, need: n === "その他" });  // need＝シートに行ができるまで出さない
     });
-    L.push({ sub: "引継・その他" });
-    ["引継入","引継出","担当増減（先月比）","総デバイス数"].forEach(function(n) { L.push({ common: n, legacy: true }); });
     L.push({ sub: "WIN状況" },
         { common: "WIN10確認済み世帯数", legacy: true, note: "担当FAS数・家族含む" },
         { common: "FAS内WIN10世帯数", legacy: true, note: "分母＝担当FAS数・家族含む" },
@@ -794,6 +803,7 @@ function renderTotal(gridId) {
     var cell = function(v, cls) { return '<span class="sg-v ' + cls + (v === 0 ? " zero" : "") + '">' + v + '</span>'; };
     renderAcc(gridId, buildGroups(function(it) {
         if (it.sbTable) return sbTable("累計");
+        if (it.inCard) return "";
         if (it.vc || it.vcSum) {
             var ks = it.vc ? [it.vc] : it.vcSum;
             var g = function(sd, t) { return ks.reduce(function(acc, k) { return acc + vcSide(k, sd, t); }, 0); };
@@ -874,6 +884,20 @@ function renderRecruit() {
 //  切り替えごとに100%が変わる（ユーザー指定）：累計＝担当世帯／AO生＝AO生の世帯数／AO生以外＝AO生以外の世帯数（中身はシートボックスだけ）
 //  AO生タブの専門・DXの目標は、累計の目標と合うように AO生の目標で割った割合（30÷70＝43%、20÷70＝29%）。シートボックスはどのタブも70%
 var FM_MIN = 100, FM_MAX = 200, FM_RATE = { ao: 70, sen: 30, dx: 20, sb: 70 }, FM_AVG = 2.8;  // FM_AVG＝1世帯あたり平均人数の目標値（ユーザー指定。全タブ共通）
+// 総デバイス数：1人1台＝担当人数で棒が1周。超えた分は2周目として左から
+var DEV_COL = ["#85bfdc", "#1c7fae", "#0f4f72"];
+function deviceRow(dev, ppl) {
+    var ok = dev > 0 && ppl > 0, full = ok ? Math.floor(dev / ppl) : 0, rest = ok ? dev - full * ppl : 0, plot = "", cap = "";
+    var col = function(i) { return DEV_COL[Math.min(i, DEV_COL.length - 1)]; };
+    var bar = function(w, c, cls) { return '<i class="' + cls + '" style="width:' + w + '%;background:' + c + '"></i>'; };
+    if (ok) {
+        plot = '<div class="dv">' + (full ? bar(100, col(full - 1), "") : "") + (rest ? bar(rest / ppl * 100, col(full), full ? "ov" : "") : "") + '</div>';
+        cap = (full && rest ? (full + 1) + '周目 <b>' + rest + '</b>台' : "");
+    } else plot = '<div class="dv"></div>';
+    return '<div class="fm-rows fm-dev"><div class="fm-l">総デバイス数' + (dev > 0 ? '<b>' + dev + '<small>台</small></b>' : '<small>未入力</small>') + '</div>'
+        + '<div>' + plot + '<div class="dv-c"><span>' + cap + '</span><span>' + (ppl > 0 ? "1周＝" + ppl + "台（1人1台）" : "") + '</span></div></div>'
+        + '<div class="fm-v"><b>' + (ok ? (Math.round(dev / ppl * 10) / 10).toFixed(1) + "<small>台</small>" : "–") + '</b>' + (ok ? "1人あたり" : "") + '</div></div>';
+}
 function renderFasMeter(view) {
     var act = document.querySelector(".sub-tab.active");
     view = view || (act ? act.dataset.sub : "total");
@@ -948,6 +972,7 @@ function renderFasMeter(view) {
     var avgKpi = '<div class="fm-kpi"><span>1世帯あたり平均</span><b>' + (avg === null ? "–" : avg.toFixed(1)) + '<small>人</small></b>'
         + '<div class="fm-avg' + (avgOk ? " ok" : "") + '"><div><i style="width:' + Math.min(100, (avg || 0) / FM_AVG * 100) + '%"></i></div>'
         + '<em>目標値 ' + FM_AVG.toFixed(1) + '人</em>' + (avg === null ? "" : '<em class="r">' + (avgOk ? "✓ 達成" : "あと" + (FM_AVG - avg).toFixed(1) + "人") + '</em>') + '</div></div>';
+    var devRow = isTotal ? deviceRow(sum("総デバイス数"), ppl) : "";
     var n = cleared.filter(Boolean).length;
     document.getElementById("fasMeter").innerHTML =
         '<div class="fm-kpis">' + kpi(isTotal ? "担当世帯" : side + "の世帯", all, "世帯") + kpi(isTotal ? "担当人数" : side + "の人数", ppl, "人")
@@ -958,7 +983,8 @@ function renderFasMeter(view) {
         + '<div class="fm-leg"><span><i style="background:#169c88"></i>ラーニングボックス<b>' + (l1 + l2) + '</b>件' + (isTotal || (l1 >= 0 && l2 >= 0) ? '<em>（第1期 ' + l1 + '＋第2期 ' + l2 + '）</em>' : "") + '</span>'
         + (isTotal ? '<span><i style="background:#e08a2e"></i>アカデミア' + (hasAc ? '<b>' + ac + '</b>件' : '<em>（反映待ち）</em>') + '</span>'
             : '<span><em>' + (view === "ao" ? "AO生の件数は入力した数字です（自動更新なし）" : "全体の受注−AO生の受注") + '／アカデミアは累計に表示</em></span>') + '</div>'
-        + (sbBad ? '<div class="fm-warn">⚠ シートボックス受注は、AO生の件数が全体の件数より多くなっています。AO生の受注を確認してください</div>' : "");
+        + (sbBad ? '<div class="fm-warn">⚠ シートボックス受注は、AO生の件数が全体の件数より多くなっています。AO生の受注を確認してください</div>' : "")
+        + devRow;
 }
 
 function renderAll() {
