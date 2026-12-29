@@ -253,6 +253,17 @@ body {
 .vcex-alert { background: #fff3f0; border: 1px solid #f0b8b0; color: #b04a40; border-radius: 10px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; line-height: 1.5; }
 .acc-fixed { margin-bottom: 12px; }
 .seg-grid .sg-info { grid-column: 1 / -1; font-size: 10px; color: #9aa2b8; padding: 2px 4px; }
+.seg-grid .in-sum { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 4px 4px 6px; font-size: 12px; font-weight: 700; color: #4a6090; }
+.in-sum b { font-size: 24px; color: #4a7cc9; line-height: 1; margin: 0 2px 0 6px; }
+.in-sum small { font-size: 11px; font-weight: 400; color: #7a86a3; margin-left: 8px; }
+.in-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 10.5px; font-weight: 400; color: #7a86a3; }
+.in-leg span { display: flex; align-items: center; gap: 4px; }
+.in-dot { width: 12px; height: 12px; border-radius: 50%; background: #8db0ea; display: inline-block; flex: none; }
+.in-dot.x { background: #eda55c; }
+.in-dot.o { background: #fff; border: 2px dashed #eda55c; }
+.seg-grid .sg-l.infl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.sg-l.infl small { display: block; font-size: 10px; color: #b9691f; line-height: 1.4; }
+.sg-l.infl .ds { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
 .seg-grid .sg-alert { grid-column: 1 / -1; background: #fff3f0; border: 1px solid #f0b8b0; color: #b04a40; border-radius: 8px; padding: 6px 10px; font-size: 11px; }
 .seg-grid .sb-table { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(64px, 1fr) repeat(6, 40px); gap: 4px 4px; align-items: center; }
 .sb-table .sb-p { grid-column: span 2; text-align: center; font-size: 11px; font-weight: 700; color: #4a6090; background: rgba(240, 244, 255, 0.8); border-radius: 6px; padding: 2px 0; }
@@ -641,12 +652,37 @@ function inflInfoRow() {
     var t = sheetData["影響力層_反映日時"];
     // GASは日本時間の「12/20 18:04」を書くが、シートが日付に変換しシートの時間帯（米国太平洋）のISO形式で返すので、同じ時間帯で読み戻す
     if (/^\d{4}-\d\d-\d\dT/.test(t)) t = new Date(t).toLocaleString("ja-JP", { timeZone: "America/Los_Angeles", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
-    var h = '<div class="sg-info">全体は北総地区「人材・現有影響力層状況フォーム」（全リスト）の担当ごとの人数から自動（1時間ごと'
+    var two = sheetData["影響力層_兼任"] !== undefined;  // 人材配置シートとの照合が始まっているか
+    var h = '<div class="sg-info">全体は北総地区「人材・現有影響力層状況フォーム」（全リスト）' + (two ? 'と「地域の人材配置シート」を1人ずつ照らし合わせた担当ごとの人数' : 'の担当ごとの人数から自動') + '（1時間ごと'
         + (t ? "・フォーム " + t + " 更新分" : "・まだ反映前") + '）。直すときはフォームを直してください。'
-        + 'AO生の人数は「AO生」から入力、AO生以外＝全体−AO生。校長候補は手入力</div>';
+        + (two ? '両方にいる方は1人として数えます。' : "") + 'AO生の人数は「AO生」から入力、AO生以外＝全体−AO生。校長候補は手入力</div>';
     var nc = sv("影響力層_未分類");
     if (nc) h += '<div class="sg-alert">⚠ フォームでカテゴリーが空欄・一覧外の人が' + nc + '人います（数えていません）。フォームのカテゴリーをプルダウンから選んでください</div>';
     return h;
+}
+// 2つのカテゴリーを兼ねる方：「数えた側>もう片方=人数/…」（GASの影響力層_兼任）→ [{ from, to, n }]
+function inflBoth() {
+    return String(sheetData["影響力層_兼任"] || "").split("/").map(function(x) {
+        var m = x.match(/^(.+)>(.+)=(\d+)$/);
+        return m ? { from: m[1], to: m[2], n: Number(m[3]) } : null;
+    }).filter(Boolean);
+}
+// 累計タブ：1人＝1つの丸。兼ねる方はオレンジ、数えないほうのカテゴリーは点線の丸（ユーザー指定のA案）
+function inflLabel(it, other) {
+    var name = it.label, v = sv(it.sb), x = 0, o = 0, notes = "";
+    inflBoth().forEach(function(b) {
+        if (b.from !== name && b.to !== name) return;
+        if (b.from === name) x += b.n; else o += b.n;
+        notes += '<small>' + (b.from === name ? b.to : b.from) + 'と兼ねる方 ' + b.n + '人</small>';
+    });
+    var dot = function(n, c) { return new Array(Math.max(0, n) + 1).join('<i class="in-dot' + c + '"></i>'); };
+    return '<div class="sg-l infl"><span>' + name + other + notes + '</span><span class="ds">' + dot(v - x, "") + dot(Math.min(x, v), " x") + dot(o, " o") + '</span></div>';
+}
+function inflHead() {
+    var sum = 0, both = inflBoth().reduce(function(a, b) { return a + b.n; }, 0);
+    FAS_SEG.forEach(function(it) { if (it.sb && it.sb.indexOf("影響力層_") === 0) sum += sv(it.sb); });
+    return '<div class="in-sum"><span>合計<b>' + sum + '</b>人' + (both ? '<small>兼ねる方' + both + '人も1人として計算</small>' : "") + '</span>'
+        + '<span class="in-leg"><span><i class="in-dot"></i>1人</span>' + (both ? '<span><i class="in-dot x"></i>兼ねる方（ここで数える）</span><span><i class="in-dot o"></i>兼ねる方（ほかで数えた）</span>' : "") + '</span></div>';
 }
 function sbSumSide(n, side, target) { return sbSide("第1期シートボックス" + n, side, target) + sbSide("第2期シートボックス" + n, side, target); }
 var FAS_SEG = (function() {
@@ -738,14 +774,14 @@ function segLabel(it, extra) {
         + (it.note ? '<span class="note">' + it.note + '</span>' : "") + '</div>';
 }
 // FAS_SEG を区分ごとに分け、rowFn(it) の行HTMLを入れる（aoTabOnly の区分は showAoOnly のときだけ）
-function buildGroups(rowFn, showAoOnly) {
+function buildGroups(rowFn, showAoOnly, inflTop) {
     var groups = [], cur = null;
     FAS_SEG.forEach(function(it) {
         if (it.sub) { cur = (it.aoTabOnly && !showAoOnly) ? null : { title: it.sub, rows: "", n: 0 }; if (cur) groups.push(cur); return; }
         if (!cur) return;
         if (it.minor) { cur.rows += '<div class="sg-minor">' + it.minor + '</div>'; return; }
         if (it.vcexInfo) { cur.rows += vcexInfoRow(); return; }
-        if (it.inflInfo) { cur.rows += inflInfoRow(); return; }
+        if (it.inflInfo) { cur.rows += (inflTop || "") + inflInfoRow(); return; }
         var r = rowFn(it);
         if (r) { cur.rows += r; cur.n++; }
     });
@@ -766,14 +802,15 @@ function renderTotal(gridId) {
         }
         if (it.sb || it.sbSum) {
             var f = it.sb ? function(sd, t) { return sbSide(it.sb, sd, t); } : function(sd, t) { return sbSumSide(it.sbSum, sd, t); };
-            return segLabel(it, '<span class="other">（AO生 ' + f("AO生", false) + '／AO生以外 ' + f("AO生以外", false) + '）</span>')
+            var oth = '<span class="other">（AO生 ' + f("AO生", false) + '／AO生以外 ' + f("AO生以外", false) + '）</span>';
+            return (it.sb && it.sb.indexOf("影響力層_") === 0 ? inflLabel(it, oth) : segLabel(it, oth))
                 + cell(f("AO生", true) + f("AO生以外", true), "tgt") + cell(f("AO生", false) + f("AO生以外", false), "");
         }
         if (it.aoOnly) return segLabel(it, "") + cell(sv(it.aoOnly + "_狙い"), "tgt") + cell(sv(it.aoOnly), "");
         var t = segVal(it, "AO生", true) + segVal(it, "AO生以外", true);
         var a = segVal(it, "AO生", false) + segVal(it, "AO生以外", false);
         return segLabel(it, '<span class="other">（AO生 ' + segVal(it, "AO生", false) + '／AO生以外 ' + segVal(it, "AO生以外", false) + '）</span>') + cell(t, "tgt") + cell(a, "");
-    }, true), '<span></span><span class="sg-h">当月計画累計</span><span class="sg-h">実績</span>');
+    }, true, inflHead()), '<span></span><span class="sg-h">当月計画累計</span><span class="sg-h">実績</span>');
 }
 
 function renderSegment(gridId, side) {
