@@ -109,10 +109,11 @@ body {
 .top-row .search-area { flex: 1 1 50%; margin-bottom: 0; min-width: 0; }
 .top-row .notice-area { flex: 1 1 50%; min-width: 0; background: linear-gradient(135deg, #f3eef6, #ede5f2); border: 1px solid rgba(180,160,200,0.35); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(120,100,160,0.06); }
 .notice-area .notice-title { font-size: 13px; font-weight: 600; color: #6b5ea6; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-.notice-area .notice-list { flex: 1; overflow-y: auto; max-height: 90px; font-size: 12px; line-height: 1.55; color: #4a4060; }
+.notice-area .notice-list { flex: 1; overflow-y: auto; max-height: 132px; font-size: 12px; line-height: 1.55; color: #4a4060; }
 .notice-area .notice-item { padding: 3px 0; border-bottom: 1px dashed rgba(180,160,200,0.3); }
 .notice-area .notice-item:last-child { border-bottom: none; }
 .notice-area .notice-date { color: #8b7ea3; font-size: 10px; font-weight: 600; margin-right: 6px; }
+.notice-area .notice-auto { display: inline-block; margin-right: 5px; padding: 0 6px; border-radius: 8px; background: #dcf2ed; color: #11665a; font-size: 10px; font-weight: 700; line-height: 16px; }
 .notice-area .notice-empty { font-size: 11px; color: #a09bb0; text-align: center; padding: 14px 0; }
 @media (max-width: 720px) {
   .top-row { flex-direction: column; gap: 10px; }
@@ -678,33 +679,73 @@ function loadNotices() {
         .catch(function() { onNoticesLoaded(null); });
 }
 
+var NOTICES = [], AUTO_NOTICE = null, noticesReady = false;
 function onNoticesLoaded(data) {
+    NOTICES = data && data.status === "ok" && data.notices ? data.notices : [];
+    noticesReady = true;
+    renderNotices();
+}
+function renderNotices() {
     var area = document.getElementById("noticeList");
-    if (!area) return;
-    if (!data || data.status !== "ok" || !data.notices || data.notices.length === 0) {
+    if (!area || !noticesReady) return;
+    // 新しい順。自動更新のお知らせは、同じ日の連絡事項の下に入れる
+    var list = NOTICES.slice();
+    if (AUTO_NOTICE) {
+        var at = 0;
+        while (at < list.length && list[at].date >= AUTO_NOTICE.date) at++;
+        list.splice(at, 0, AUTO_NOTICE);
+    }
+    if (!list.length) {
         area.innerHTML = '<div class="notice-empty">連絡事項はありません</div>';
         return;
     }
-    // タイトル右下の更新日＝いちばん新しい連絡事項の日付（データを更新したら notices.json の先頭に1件足す）
-    document.getElementById("heroUpd").textContent = "更新日 " + data.notices[0].date;
-    var html = "";
-    for (var i = 0; i < data.notices.length; i++) {
-        var n = data.notices[i];
-        var d = document.createElement("div");
-        d.textContent = n.content;
-        var content = d.innerHTML;
-        var dt = document.createElement("div");
-        dt.textContent = n.date;
-        var date = dt.innerHTML;
-        html += '<div class="notice-item"><span class="notice-date">' + date + '</span>' + content + '</div>';
+    // タイトル右下の更新日＝いちばん新しいお知らせの日付（手で更新したら notices.json の先頭に1件足す。自動更新は下の loadAutoNotice）
+    document.getElementById("heroUpd").textContent = "更新日 " + list[0].date;
+    var esc = function(t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; };
+    area.innerHTML = list.map(function(n) {
+        return '<div class="notice-item"><span class="notice-date">' + esc(n.date) + '</span>' + (n.auto ? '<span class="notice-auto">自動</span>' : "") + esc(n.content) + '</div>';
+    }).join("");
+}
+
+// 自動更新のお知らせ：「SeatBOX（12/28分）、…を自動更新しました」を1件にまとめて出す（ユーザー指定）
+//  SeatBOX＝GASが反映した日時、VC・CEX・MEX＝反映した帳票の日付、影響力層＝フォームの更新日時。アポイントは1時間ごとに変わるので出さない
+//  読めなかったときは何も出さない（手で書いた連絡事項だけになる）
+function autoNotice(sb, person) {
+    var parts = [];  // [文, 更新した日]
+    var md = function(d) { return Number(d.slice(5, 7)) + "/" + Number(d.slice(8, 10)); };
+    var ymd = function(v) { v = String(v || ""); return /^20\d{6}$/.test(v) ? v.slice(0, 4) + "/" + v.slice(4, 6) + "/" + v.slice(6) : ""; };
+    var s1 = sb && sb[1], s2 = sb && sb[2], d1 = ymd(s1 && s1.date), d2 = ymd(s2 && s2.date);
+    if (d1 || d2) {
+        var sd = [s1, s2].map(function(x) { return x && /^20\d\d\/\d\d\/\d\d/.test(x.syncedAt || "") ? x.syncedAt.slice(0, 10) : ""; }).sort().pop();
+        if (sd) parts.push(["SeatBOX（" + (d1 === d2 ? md(d1) + "分" : [d1 && "第1期 " + md(d1) + "分", d2 && "第2期 " + md(d2) + "分"].filter(Boolean).join("・")) + "）", sd]);
     }
-    area.innerHTML = html;
+    var vc = ymd(person && person["VCEX_帳票日付"]);  // 月初は0に戻るので、その月の帳票が届くまで出さない
+    if (vc) parts.push(["VC・CEX・MEX（" + md(vc) + "分）", vc]);
+    var inf = String(person && person["影響力層_反映日時"] || "");
+    if (/^\d{4}-\d\d-\d\dT/.test(inf)) {  // シートの時間帯（米国太平洋）で返るので、同じ時間帯で日本の日付に読み戻す
+        inf = new Date(inf).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }).replace(/-/g, "/");
+        parts.push(["影響力層（" + md(inf) + "分）", inf]);
+    }
+    if (!parts.length) return null;
+    var last = parts.map(function(x) { return x[1]; }).sort().pop();
+    parts = parts.filter(function(x) { return new Date(last) - new Date(x[1]) <= 4 * 864e5; });  // 4日より前に更新したものは、今回のお知らせに入れない
+    return { date: last, content: parts.map(function(x) { return x[0]; }).join("、") + "を自動更新しました", auto: true };
+}
+function loadAutoNotice() {
+    var u = GAS_URL + (typeof fasQ === "function" ? fasQ() : "?"), first = document.querySelector(".p-icon[data-n]");
+    var get = function(q) { return fetch(u + q + "&_=" + Date.now()).then(function(r) { return r.json(); }).catch(function() { return null; }); };
+    Promise.all([get("action=seatbox_status"), first ? get("name=" + encodeURIComponent(first.dataset.n.replace(/\s/g, ""))) : null]).then(function(r) {
+        var p = r[1] && r[1].status !== "error" ? r[1][Object.keys(r[1])[0]] : null;
+        AUTO_NOTICE = autoNotice(r[0], p);
+        renderNotices();
+    }).catch(function() {});
 }
 
 // ページ読み込み時に集計を取得
 loadTotals();
 // loadConflicts(); // APO競合バナーを非表示化（再表示する場合はこの行の // を外す）
 loadNotices();
+(typeof fasReady === "function" ? fasReady : function(f) { f(); })(loadAutoNotice);
 </script>
 </body>
 </html>
