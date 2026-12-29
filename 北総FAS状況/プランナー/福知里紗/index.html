@@ -276,6 +276,12 @@ body {
 .seg-grid .sb-table { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(64px, 1fr) repeat(6, 40px); gap: 4px 4px; align-items: center; }
 .sb-table .sb-p { grid-column: span 2; text-align: center; font-size: 11px; font-weight: 700; color: #4a6090; background: rgba(240, 244, 255, 0.8); border-radius: 6px; padding: 2px 0; }
 .sb-table .sb-p.sum { color: #fff; background: #8aa6d6; }
+.seg-grid .sb-table.p3 { grid-template-columns: minmax(64px, 1fr) repeat(6, 40px) 52px; }
+.sb-table .sb-p.p3 { grid-column: span 1; color: #fff; background: #c58a3a; }
+.sb-table .sg-v.p3 { background: #fdf5e8; border-radius: 6px; color: #9a6215; }
+.sb-table .sg-v.p3.zero, .sb-table .sg-v.none { color: #c0c8d8; }
+.sb-table .sg-l.add { margin-left: 12px; }
+.seg-grid .sb-table .sg-h.p3 { padding: 0; white-space: nowrap; }
 .sb-table .sg-v { font-size: 14px; padding: 0 2px; }
 .sb-table .sg-v.sum { background: rgba(240, 244, 255, 0.8); border-radius: 6px; }
 .sb-table .sg-l { padding: 6px 8px; }
@@ -293,7 +299,9 @@ body {
     .seg-grid .edit-input { width: 50px; font-size: 16px; padding: 6px 4px; -webkit-appearance: none; }
     .seg-grid .sb-table { grid-template-columns: minmax(52px, 1fr) repeat(6, 34px); gap: 4px 3px; }
     .seg-grid .sb-table .edit-input { width: 34px; font-size: 14px; padding: 4px 1px; }
+    .seg-grid .sb-table.p3 { grid-template-columns: minmax(52px, 1fr) repeat(6, 30px) 40px; }
     .sb-table .sg-v { font-size: 13px; }
+    .sb-table .sg-l.add { margin-left: 6px; }
     .sb-table .sg-l { padding: 6px 4px; font-size: 11px; }
 }
 
@@ -508,7 +516,7 @@ body {
         </div>
         <div class="section" id="sec-seatbox">
             <div class="data-card"><h3>シートボックス</h3>
-                <div class="sb-status" id="sbStatus">スタンバイ・受注・完了は毎朝の集計から自動反映／枠おさえは「編集する」から入力してください</div>
+                <div class="sb-status" id="sbStatus">スタンバイ・受注・完了は毎朝の集計から自動反映／第1期・第2期の枠おさえは「編集する」から入力してください</div>
                 <div class="data-grid" id="grid-seatbox"></div>
             </div>
         </div>
@@ -587,9 +595,12 @@ var categories = {
         { key: "第1期シートボックス完了", label: "完了", note: "自動反映", auto: true },
         { header: "第2期" },
         { key: "第2期シートボックス枠おさえ", label: "枠おさえ", note: "自分で入力" },
+        { key: "第2期シートボックス枠追加申請", label: "枠の追加申請", note: "枠申請の表から", auto: true, need: true },
         { key: "第2期シートボックススタンバイ", label: "スタンバイ", note: "自動反映", auto: true },
         { key: "第2期シートボックス受注", label: "受注", note: "自動反映", auto: true },
-        { key: "第2期シートボックス完了", label: "完了", note: "自動反映", auto: true }
+        { key: "第2期シートボックス完了", label: "完了", note: "自動反映", auto: true },
+        { header: "第3期（7月から）", need: "第3期シートボックス枠おさえ" },
+        { key: "第3期シートボックス枠おさえ", label: "枠おさえ", note: "枠申請の表から", auto: true, need: true }
     ],
     event: ["イベント来館","イベント参加確定","イベント参加予定"],
     appoint: ["アポイントコール数","アポイントラウンド数","アポイント（確定）軒数","アポイント（確定）人数"],
@@ -629,12 +640,19 @@ function sbSide(key, side, target) {
     // シートボックスは引いたまま（マイナスを0にすると AO生＋AO生以外 が全体と合わなくなる。12/29）。影響力層は0まで
     return /^第\d期シートボックス/.test(key) ? sv(key) - ao : Math.max(0, sv(key) - ao);
 }
+// 枠の申請の表（FASからの枠申請）から：第2期の追加分と、第3期の枠おさえ（7月からの枠）。シートに行ができるまで出さない
+var SB_ADD2 = "第2期シートボックス枠追加申請", SB_P3 = "第3期シートボックス枠おさえ";
+function sbReqNote() {
+    var d = String(sheetData["枠申請_締切日"] || "");
+    return "追加申請と第3期の枠は、" + (d.length === 8 ? Number(d.slice(4, 6)) + "/" + Number(d.slice(6)) + "締切の" : "") + "枠申請の表から（申請した数です）。第3期は7月からの枠なので、合計には入れていません";
+}
 // 横並びの表。side = "累計" / "AO生" / "AO生以外"
 function sbTable(side) {
     var ro = function(v, cls) { return '<span class="sg-v ' + (cls || "") + (v === 0 ? " zero" : "") + '">' + v + '</span>'; };
     var both = function(k, t) { return sbSide(k, "AO生", t) + sbSide(k, "AO生以外", t); };
-    var h = '<div class="sb-table"><span></span><span class="sb-p">第1期</span><span class="sb-p">第2期</span><span class="sb-p sum">合計</span>'
-        + '<span></span>' + ["", "", ""].map(function() { return '<span class="sg-h">計画</span><span class="sg-h">実績</span>'; }).join("");
+    var req = side === "累計" && sheetData[SB_P3] !== undefined;  // 枠申請の表に AO生の区別が無いので累計だけ
+    var h = '<div class="sb-table' + (req ? " p3" : "") + '"><span></span><span class="sb-p">第1期</span><span class="sb-p">第2期</span><span class="sb-p sum">合計</span>' + (req ? '<span class="sb-p p3">第3期</span>' : "")
+        + '<span></span>' + ["", "", ""].map(function() { return '<span class="sg-h">計画</span><span class="sg-h">実績</span>'; }).join("") + (req ? '<span class="sg-h p3">7月から</span>' : "");
     SB_ITEMS.forEach(function(n) {
         h += '<div class="sg-l">' + n + '</div>';
         var tp = 0, ta = 0;
@@ -649,9 +667,16 @@ function sbTable(side) {
             tp += t; ta += a;
         });
         h += ro(tp, "tgt sum") + ro(ta, "sum");
+        if (req) {
+            var no = '<span class="sg-v none">–</span>', add = sv(SB_ADD2), addTxt = add ? "+" + add : 0;
+            h += n === "枠おさえ" ? ro(sv(SB_P3), "p3") : '<span class="sg-v p3 zero">–</span>';
+            if (n === "枠おさえ") h += '<div class="sg-l add">追加申請</div>' + no + no + no + '<span class="sg-v' + (add ? "" : " zero") + '">' + addTxt + '</span>'
+                + '<span class="sg-v sum none">–</span><span class="sg-v sum' + (add ? "" : " zero") + '">' + addTxt + '</span><span class="sg-v p3 zero">–</span>';
+        }
     });
     var note = side === "AO生以外" ? "AO生以外の実績＝全体−AO生（自動）。マイナスは、AO生を入れた期（申込日で分けた第1期・第2期）が帳票の期とずれているときなどに出ます"
         : side === "AO生" ? "12/16 SeatBOXの契約（提供中）から、申込日 〜10/31＝第1期、11/1〜＝第2期 として「受注」に入れました。完了したかどうかは帳票から分からないため、完了したものは「編集する」から受注→完了へ直してください" : "";
+    if (req) note = sbReqNote();
     return h + '</div>' + (note ? '<div class="sg-info">' + note + '</div>' : "");
 }
 // 影響力層：全体＝北総地区「人材・現有影響力層状況フォーム」（全リスト）の担当ごとの人数（毎時自動）。AO生は入力、AO生以外＝全体−AO生
@@ -1251,6 +1276,7 @@ function renderCategory(gridId, items) {
         // 文字列は { key: 文字列 } として扱う（従来のカテゴリと互換）
         var it = (typeof items[i] === "string") ? { key: items[i] } : items[i];
 
+        if (it.need && sheetData[it.key || it.need] === undefined) continue;  // シートに行ができるまで出さない
         // 見出し行（数値入力なし・全幅）
         if (it.header) {
             var h = document.createElement("div");
@@ -1360,7 +1386,7 @@ function loadSeatboxStatus() {
             parts.push("第" + p + "期 " + Number(d.slice(4, 6)) + "/" + Number(d.slice(6, 8)) + "時点" + (st[p].range ? "（集計 " + st[p].range + "）" : ""));
         });
         if (parts.length) {
-            document.getElementById("sbStatus").textContent = "スタンバイ・受注・完了は自動反映：" + parts.join("／") + "　枠おさえは「編集する」から入力してください";
+            document.getElementById("sbStatus").textContent = "スタンバイ・受注・完了は自動反映：" + parts.join("／") + "　第1期・第2期の枠おさえは「編集する」から入力してください";
         }
         seatboxStatusLoaded = true;
     }).catch(function() {});
