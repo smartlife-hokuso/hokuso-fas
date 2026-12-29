@@ -41,6 +41,7 @@ body {
     letter-spacing: 2px; text-shadow: 0 2px 8px rgba(0,0,0,0.1); position: relative;
 }
 .hero p { font-size: 15px; opacity: 0.9; letter-spacing: 1px; position: relative; }
+.hero-upd { position: absolute; right: 22px; bottom: 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; }
 
 /* 集計アイコン */
 .icon-stats {
@@ -266,6 +267,7 @@ body {
     .hero { padding: 24px 16px 20px; border-radius: 18px; margin-bottom: 18px; }
     .hero h1 { font-size: 22px; letter-spacing: 1px; }
     .hero p { font-size: 13px; }
+    .hero-upd { position: relative; right: auto; bottom: auto; margin-top: 8px; font-size: 12px; text-align: right; }
     .icon-stats { gap: 8px; }
     .icon-stat { min-width: 60px; padding: 10px 8px 8px; border-radius: 14px; }
     .icon-stat .ic { width: 38px; height: 38px; }
@@ -326,6 +328,7 @@ body {
     <div class="hero">
         <h1>北総FAS プランナー実績管理</h1>
         <p>プランナー戦略状況ダッシュボード 2026年4月〜</p>
+        <div class="hero-upd" id="heroUpd"></div>
     </div>
 
     <div class="icon-stats">
@@ -682,6 +685,8 @@ function onNoticesLoaded(data) {
         area.innerHTML = '<div class="notice-empty">連絡事項はありません</div>';
         return;
     }
+    // タイトル右下の更新日＝いちばん新しい連絡事項の日付（データを更新したら notices.json の先頭に1件足す）
+    document.getElementById("heroUpd").textContent = "更新日 " + data.notices[0].date;
     var html = "";
     for (var i = 0; i < data.notices.length; i++) {
         var n = data.notices[i];
